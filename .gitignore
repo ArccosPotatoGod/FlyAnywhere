@@ -1,0 +1,45 @@
+node_modules/
+dist/
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+*.keystore
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+
+# Capacitor
+android/capacitor-cordova-android-plugins/
+
+# Build artifacts
+release/
+*.zip
+*.tar.gz
+
+# Logs
+*.log
+npm-debug.log*
+
+# Flutter leftovers
+.dart_tool/
+.flutter-plugins*
+.metadata
+other/
+web/
+docs/
+assets/
+pubspec.lock

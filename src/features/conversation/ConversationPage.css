@@ -1,0 +1,115 @@
+.conversation-page {
+  display: flex; flex-direction: column; height: 100vh;
+  background: var(--bg); position: relative;
+}
+.app-bar {
+  display: flex; align-items: center; padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--divider); background: var(--bg);
+  gap: var(--spacing-sm); flex-shrink: 0;
+}
+.app-title {
+  flex: 1; font-size: 16px; font-weight: 600; text-align: center;
+  cursor: pointer; user-select: none;
+}
+.icon-btn {
+  width: 36px; height: 36px; border-radius: var(--radius-full);
+  border: none; background: var(--surface); color: var(--text);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background var(--anim-fast);
+}
+.icon-btn:hover { background: var(--divider); }
+.conversation-body {
+  flex: 1; overflow-y: auto; padding: var(--spacing-md);
+}
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; text-align: center;
+  gap: var(--spacing-md); color: var(--text-secondary);
+}
+.empty-icon { color: var(--primary); opacity: 0.5; }
+.btn-primary {
+  padding: 10px 24px; border: none; border-radius: var(--radius-full);
+  background: var(--primary); color: #fff; cursor: pointer;
+  font-size: 14px; transition: opacity var(--anim-fast);
+}
+.btn-primary:hover { opacity: 0.9; }
+
+/* Task list */
+.task-list {
+  display: flex; flex-direction: column; gap: var(--spacing-xs);
+}
+.task-item {
+  display: flex; align-items: center; gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-md);
+  cursor: pointer; transition: background var(--anim-fast);
+}
+.task-item:hover { background: var(--surface); }
+.task-content {
+  flex: 1; display: flex; flex-direction: column; min-width: 0;
+}
+.task-text {
+  font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.task-meta { font-size: 11px; color: var(--text-secondary); }
+
+/* Input */
+.input-area {
+  padding: var(--spacing-sm) var(--spacing-md);
+  padding-bottom: max(var(--spacing-md), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--divider); background: var(--bg); flex-shrink: 0;
+  position: relative;
+}
+.component-feedback {
+  font-size: 12px; color: var(--primary); margin-bottom: 4px;
+}
+.input-row {
+  display: flex; align-items: center; gap: var(--spacing-sm);
+}
+.input-btn {
+  width: 36px; height: 36px; border-radius: var(--radius-full);
+  border: none; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; background: var(--surface); color: var(--text);
+  transition: opacity var(--anim-fast); flex-shrink: 0;
+}
+.input-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.send-btn { background: var(--send-btn-bg); color: var(--send-btn-fg); }
+.input-field-wrapper {
+  flex: 1; background: var(--input-bg); border: 1px solid var(--input-border);
+  border-radius: var(--radius-full); padding: 0 var(--spacing-md);
+}
+.input-field {
+  width: 100%; height: 36px; border: none; outline: none;
+  background: transparent; color: var(--text); font-size: 14px;
+}
+.input-field::placeholder { color: var(--text-secondary); }
+
+.component-option {
+  padding: var(--spacing-sm) var(--spacing-md); cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  transition: background var(--anim-fast);
+}
+.component-option:hover, .component-option.selected { background: var(--sidebar-selected); }
+.comp-type { font-size: 11px; color: var(--text-secondary); }
+
+/* Overlay */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  z-index: 90; animation: fadeIn var(--anim-normal) ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+  background: #333; color: #fff; padding: 10px 24px; border-radius: var(--radius-md);
+  font-size: 13px; z-index: 200; animation: toastIn var(--anim-normal) ease;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+.component-picker-floating {
+  position: fixed; bottom: 80px; left: var(--spacing-md); right: var(--spacing-md);
+  max-height: 40vh; overflow-y: auto; background: var(--surface);
+  border: 1px solid var(--divider); border-radius: var(--radius-lg);
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.15); z-index: 150;
+  animation: sheetUp 0.2s ease;
+}

@@ -1,0 +1,105 @@
+// ===== Task Status =====
+export type TaskStatus = 'queued' | 'loading' | 'success' | 'timeout' | 'failed';
+
+export function isTerminal(status: TaskStatus): boolean {
+  return status === 'success' || status === 'timeout' || status === 'failed';
+}
+
+export function isInProgress(status: TaskStatus): boolean {
+  return status === 'queued' || status === 'loading';
+}
+
+// ===== Data Models =====
+export interface Session {
+  id: string;
+  workflowId: string;
+  workflowName: string;
+  displayName: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface TaskGroup {
+  id: string;
+  sessionId: string;
+  promptText: string;
+  componentId: string;
+  componentTitle: string;
+  comfyuiTaskId: string | null;
+  status: TaskStatus;
+  queuePosition: number | null;
+  errorMessage: string | null;
+  createdAt: number;
+  completedAt: number | null;
+  images: ImageFile[];
+}
+
+export interface ImageFile {
+  id: string;
+  groupId: string;
+  localPath: string;
+  filename: string;
+  width: number | null;
+  height: number | null;
+  orderIndex: number;
+}
+
+// ===== ComfyUI Types =====
+export interface WorkflowInfo {
+  id: string;
+  name: string;
+  nodeCount: number;
+  size?: number;
+  rawJson?: Record<string, unknown> | null;
+}
+
+export interface ComponentInfo {
+  id: string;
+  title: string;
+  type: string;
+  widgetValues: unknown[];
+}
+
+// ===== Config =====
+export interface AppConfig {
+  serverHost: string;
+  serverPort: number;
+  timeoutMinutes: number;
+  componentBlacklist: string[];
+  componentWhitelist: string[];
+}
+
+export const defaultConfig: AppConfig = {
+  serverHost: '127.0.0.1',
+  serverPort: 8188,
+  timeoutMinutes: 10,
+  componentBlacklist: [],
+  componentWhitelist: [],
+};
+
+// ===== Theme =====
+export interface ThemeConfig {
+  name: string;
+  themeMode: 'light' | 'dark';
+  primaryColor: string;
+  backgroundColor: string;
+  surfaceColor: string;
+  textColor: string;
+  secondaryTextColor: string;
+  dividerColor: string;
+  queuedColor: string;
+  loadingColor: string;
+  successColor: string;
+  timeoutColor: string;
+  failedColor: string;
+  userBubbleBg: string;
+  userBubbleText: string;
+  assistantBubbleBg: string;
+  assistantBubbleText: string;
+  inputBg: string;
+  inputBorder: string;
+  sendButtonBg: string;
+  sendButtonFg: string;
+  sidebarBg: string;
+  sidebarItemSelected: string;
+}

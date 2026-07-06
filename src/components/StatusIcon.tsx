@@ -1,0 +1,44 @@
+import React from 'react';
+import { Clock, Loader2, CheckCircle2, TimerOff, XCircle } from 'lucide-react';
+import type { TaskStatus } from '../types';
+
+interface Props {
+  status: TaskStatus;
+  size?: number;
+}
+
+const iconMap: Record<TaskStatus, React.ComponentType<{ size?: number; className?: string }>> = {
+  queued: Clock,
+  loading: Loader2,
+  success: CheckCircle2,
+  timeout: TimerOff,
+  failed: XCircle,
+};
+
+const colorMap: Record<TaskStatus, string> = {
+  queued: 'var(--queued)',
+  loading: 'var(--loading)',
+  success: 'var(--success)',
+  timeout: 'var(--timeout)',
+  failed: 'var(--failed)',
+};
+
+export default function StatusIcon({ status, size = 22 }: Props) {
+  const Icon = iconMap[status];
+  return (
+    <span
+      title={status}
+      style={{
+        color: colorMap[status],
+        display: 'inline-flex',
+        alignItems: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <Icon
+        size={size}
+        className={status === 'loading' ? 'spin-animation' : ''}
+      />
+    </span>
+  );
+}
