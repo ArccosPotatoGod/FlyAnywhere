@@ -4,7 +4,6 @@
 }
 .app-bar {
   display: flex; align-items: center; padding: var(--spacing-sm) var(--spacing-md);
-  padding-top: max(var(--spacing-sm), env(safe-area-inset-top));
   border-bottom: 1px solid var(--divider); background: var(--bg);
   gap: var(--spacing-sm); flex-shrink: 0;
 }
