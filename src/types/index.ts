@@ -10,11 +10,15 @@ export function isInProgress(status: TaskStatus): boolean {
 }
 
 // ===== Data Models =====
+export type SeedBehavior = 'fixed' | 'random' | 'increment' | 'decrement';
+
 export interface Session {
   id: string;
   workflowId: string;
   workflowName: string;
   displayName: string;
+  seedBehavior: SeedBehavior;
+  lastSeed: number;
   createdAt: number;
   updatedAt: number;
 }

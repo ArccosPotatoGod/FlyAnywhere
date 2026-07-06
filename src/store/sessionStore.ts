@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Session, TaskGroup, AppConfig } from '../types';
+import type { Session, TaskGroup, AppConfig, SeedBehavior } from '../types';
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
 import { createPreferencesStorage, registerStorageKey } from './storage';
@@ -17,6 +17,8 @@ interface SessionState {
   renameSession: (id: string, name: string) => void;
   setCurrentSession: (id: string | null) => void;
   getWorkflow: (sessionId: string) => Record<string, unknown> | null;
+  setSeedBehavior: (sessionId: string, behavior: SeedBehavior) => void;
+  updateLastSeed: (sessionId: string, seed: number) => void;
   setSelectedComponent: (sessionId: string, comp: { id: string; title: string; type: string; widgetValues: unknown[] } | null) => void;
   getSelectedComponentId: (sessionId: string) => string | null;
   updateConfig: (partial: Partial<AppConfig>) => void;
@@ -41,6 +43,8 @@ export const useSessionStore = create<SessionState>()(
         const session: Session = {
           id, workflowId, workflowName,
           displayName: '新会话',
+          seedBehavior: 'random',
+          lastSeed: 0,
           createdAt: now, updatedAt: now,
         };
         set((s) => ({
@@ -86,6 +90,22 @@ export const useSessionStore = create<SessionState>()(
       },
       getSelectedComponentId: (sessionId) => get().selectedComponents[sessionId]?.id ?? null,
 
+      setSeedBehavior: (sessionId, behavior) => {
+        set((s) => ({
+          sessions: s.sessions.map((ses) =>
+            ses.id === sessionId ? { ...ses, seedBehavior: behavior } : ses
+          ),
+        }));
+      },
+
+      updateLastSeed: (sessionId, seed) => {
+        set((s) => ({
+          sessions: s.sessions.map((ses) =>
+            ses.id === sessionId ? { ...ses, lastSeed: seed } : ses
+          ),
+        }));
+      },
+
       updateConfig: (partial) => {
         set((s) => ({ config: { ...s.config, ...partial } }));
       },
@@ -103,6 +123,12 @@ export const useSessionStore = create<SessionState>()(
         return {
           ...current,
           ...p,
+          // Migrate old sessions that don't have seedBehavior
+          sessions: (p.sessions ?? current.sessions).map((s) => ({
+            ...s,
+            seedBehavior: s.seedBehavior ?? 'random' as SeedBehavior,
+            lastSeed: s.lastSeed ?? 0,
+          })),
           config: {
             ...defaultConfig,
             ...p.config,

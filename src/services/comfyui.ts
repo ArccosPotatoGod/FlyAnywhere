@@ -167,10 +167,19 @@ export function parseFillableComponents(
   return components;
 }
 
-/// API format: directly usable — just modify the target node's input
-export function buildPrompt(workflow: Record<string, unknown>, componentId: string, promptText: string): Record<string, unknown> {
+/// API format: directly usable — modify target node's text input AND handle KSampler seed.
+/// Returns { workflow, newSeed } so caller can persist the seed for next round.
+export function buildPrompt(
+  workflow: Record<string, unknown>,
+  componentId: string,
+  promptText: string,
+  seedBehavior?: 'fixed' | 'random' | 'increment' | 'decrement',
+  lastSeed?: number,
+): { workflow: Record<string, unknown>; newSeed: number } {
   const raw = (workflow.workflow ?? workflow) as Record<string, unknown>;
   const wf = JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
+
+  // 1. Inject prompt text into target node
   const node = wf[componentId] as Record<string, unknown> | undefined;
   if (node) {
     const inputs = node.inputs as Record<string, unknown>;
@@ -178,7 +187,36 @@ export function buildPrompt(workflow: Record<string, unknown>, componentId: stri
       if (typeof inputs[key] === 'string') { inputs[key] = promptText; break; }
     }
   }
-  return wf;
+
+  // 2. Manipulate KSampler seed
+  let newSeed = lastSeed ?? 0;
+  for (const [nodeId, nodeData] of Object.entries(wf)) {
+    const n = nodeData as Record<string, unknown>;
+    if (n.class_type !== 'KSampler' && n.class_type !== 'KSamplerAdvanced') continue;
+    const inputs = n.inputs as Record<string, unknown>;
+    if (inputs.seed === undefined) continue;
+
+    const currentSeed = typeof inputs.seed === 'number' ? inputs.seed : 0;
+
+    switch (seedBehavior) {
+      case 'fixed':
+        newSeed = currentSeed;
+        break;
+      case 'increment':
+        newSeed = currentSeed + 1;
+        break;
+      case 'decrement':
+        newSeed = Math.max(0, currentSeed - 1);
+        break;
+      case 'random':
+      default:
+        newSeed = Math.floor(Math.random() * 1000000000000000);
+        break;
+    }
+    inputs.seed = newSeed;
+  }
+
+  return { workflow: wf, newSeed };
 }
 
 /// Convert saved workflow format to ComfyUI API format

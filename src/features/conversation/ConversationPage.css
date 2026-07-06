@@ -70,7 +70,17 @@
 }
 .component-feedback {
   font-size: 12px; color: var(--primary); margin-bottom: 4px;
+  display: flex; align-items: center; gap: var(--spacing-sm);
 }
+.seed-behavior-btn {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: var(--radius-full);
+  border: 1px solid var(--divider); background: var(--surface);
+  color: var(--text-secondary); font-size: 11px; cursor: pointer;
+  transition: background var(--anim-fast), color var(--anim-fast);
+  font-family: inherit;
+}
+.seed-behavior-btn:active { background: var(--primary); color: #fff; }
 .input-row {
   display: flex; align-items: center; gap: var(--spacing-sm);
 }

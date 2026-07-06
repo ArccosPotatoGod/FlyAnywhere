@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Plus, Send, ChevronUp, Sparkles, RefreshCw } from 'lucide-react';
+import { Menu, Plus, Send, ChevronUp, Sparkles, RefreshCw, Shuffle } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { parseFillableComponents, postPrompt, getImageUrl, buildPrompt, fetchHistoryImages, fetchQueueState } from '../../services/comfyui';
@@ -32,6 +32,8 @@ export default function ConversationPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const currentSession = sessions.find((s) => s.id === currentSessionId) ?? null;
+  const setSeedBehavior = useSessionStore((s) => s.setSeedBehavior);
+  const updateLastSeed = useSessionStore((s) => s.updateLastSeed);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Show toast
@@ -260,7 +262,10 @@ export default function ConversationPage() {
         showToast('请先选择工作流');
         return;
       }
-      const workflow = buildPrompt(rawWorkflow, selectedComponent.id, promptText.trim());
+      const seedBehavior = currentSession.seedBehavior ?? 'random';
+      const lastSeed = currentSession.lastSeed ?? 0;
+      const { workflow, newSeed } = buildPrompt(rawWorkflow, selectedComponent.id, promptText.trim(), seedBehavior, lastSeed);
+      updateLastSeed(currentSession.id, newSeed);
       const promptId = await postPrompt(workflow);
       updateTask(groupId, { comfyuiTaskId: promptId, status: 'queued' });
     } catch (e: unknown) {
@@ -355,7 +360,25 @@ export default function ConversationPage() {
         <footer className="input-area">
           {selectedComponent && (
             <div className="component-feedback">
-              ▸ 将填充到: {selectedComponent.title}
+              <span>▸ 将填充到: {selectedComponent.title}</span>
+              {currentSession && (
+                <button
+                  className="seed-behavior-btn"
+                  onClick={() => {
+                    const behaviors: Array<'fixed' | 'random' | 'increment' | 'decrement'> = ['random', 'increment', 'decrement', 'fixed'];
+                    const current = currentSession.seedBehavior ?? 'random';
+                    const idx = behaviors.indexOf(current);
+                    const next = behaviors[(idx + 1) % behaviors.length];
+                    setSeedBehavior(currentSession.id, next);
+                  }}
+                  title="切换种子行为"
+                >
+                  <Shuffle size={11} />
+                  <span>{{
+                    random: '随机', increment: '递增', decrement: '递减', fixed: '固定'
+                  }[currentSession.seedBehavior ?? 'random']}</span>
+                </button>
+              )}
             </div>
           )}
           <div className="input-row">
