@@ -93,7 +93,7 @@ export default function ConversationPage() {
         // Scan all tasks across all sessions
         const allTasks = useTaskStore.getState().tasks;
         const now = Date.now();
-        const timeoutMs = config.timeoutMinutes * 1000;
+        const timeoutMs = config.timeoutMinutes * 60 * 1000;
 
         for (const sessionTasks of Object.values(allTasks)) {
           for (const t of sessionTasks) {
