@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Session, TaskGroup, AppConfig } from '../types';
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
+import { createPreferencesStorage, registerStorageKey } from './storage';
 
 interface SessionState {
   sessions: Session[];
@@ -21,6 +22,9 @@ interface SessionState {
   updateConfig: (partial: Partial<AppConfig>) => void;
   clearCache: () => void;
 }
+
+const SESSIONS_KEY = 'fly-anytime-sessions';
+registerStorageKey(SESSIONS_KEY);
 
 export const useSessionStore = create<SessionState>()(
   persist(
@@ -92,7 +96,8 @@ export const useSessionStore = create<SessionState>()(
       },
     }),
     {
-      name: 'fly-anytime-sessions',
+      name: SESSIONS_KEY,
+      storage: createPreferencesStorage(SESSIONS_KEY),
       merge: (persisted, current) => {
         const p = persisted as Partial<SessionState>;
         return {
@@ -120,6 +125,9 @@ interface TaskState {
   deleteTasksBySession: (sessionId: string) => void;
   clearAll: () => void;
 }
+
+const TASKS_KEY = 'fly-anytime-tasks';
+registerStorageKey(TASKS_KEY);
 
 export const useTaskStore = create<TaskState>()(
   persist(
@@ -163,6 +171,9 @@ export const useTaskStore = create<TaskState>()(
 
       clearAll: () => set({ tasks: {} }),
     }),
-    { name: 'fly-anytime-tasks' }
+    {
+      name: TASKS_KEY,
+      storage: createPreferencesStorage(TASKS_KEY),
+    }
   )
 );
