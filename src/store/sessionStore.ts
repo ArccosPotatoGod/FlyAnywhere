@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Session, TaskGroup, AppConfig, SeedBehavior } from '../types';
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
-import { createPreferencesStorage, registerStorageKey } from './storage';
+import { registerStorageKey, backupToPreferences } from './storage';
 
 interface SessionState {
   sessions: Session[];
@@ -117,7 +117,6 @@ export const useSessionStore = create<SessionState>()(
     }),
     {
       name: SESSIONS_KEY,
-      storage: createPreferencesStorage(SESSIONS_KEY),
       merge: (persisted, current) => {
         const p = persisted as Partial<SessionState>;
         return {
@@ -199,7 +198,6 @@ export const useTaskStore = create<TaskState>()(
     }),
     {
       name: TASKS_KEY,
-      storage: createPreferencesStorage(TASKS_KEY),
     }
   )
 );

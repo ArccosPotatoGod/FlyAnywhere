@@ -1,50 +1,43 @@
 import { Preferences } from '@capacitor/preferences';
 
-// Capacitor Preferences-based storage adapter for Zustand persist.
-// Preferences uses Android SharedPreferences / iOS UserDefaults — survives
-// app updates and is more reliable than WebView localStorage.
+// Hybrid storage: localStorage as primary (sync, works with Zustand persist),
+// Capacitor Preferences as durable backup (Android SharedPreferences).
 //
-// Since Preferences is async but Zustand's persist middleware needs sync getItem/setItem,
-// we eagerly load from Preferences into a memory cache on app init.
+// localStorage is read synchronously during Zustand's create() at import time,
+// which is before Capacitor plugins are ready. Preferences serves as a backup
+// that survives WebView data clear / Android app data reset scenarios.
 
-const cache = new Map<string, string>();
-let loaded = false;
+const BACKED_UP = new Set<string>();
 
-const KEYS = new Set<string>();
-
+/// Register a storage key to be backed up to Capacitor Preferences.
 export function registerStorageKey(key: string) {
-  KEYS.add(key);
+  BACKED_UP.add(key);
 }
 
-/// Call once on app startup to load persisted data into the sync cache.
-export async function initStorage(): Promise<void> {
-  for (const key of KEYS) {
+/// Sync localStorage → Preferences for all registered keys.
+/// Call after React mounts (Capacitor plugins are only available then).
+export function backupToPreferences(): void {
+  for (const key of BACKED_UP) {
     try {
-      const { value } = await Preferences.get({ key });
+      const value = localStorage.getItem(key);
       if (value !== null) {
-        cache.set(key, value);
+        Preferences.set({ key, value }).catch(() => {});
       }
     } catch { /* ignore */ }
   }
-  loaded = true;
 }
 
-export function createPreferencesStorage(key: string) {
-  return {
-    getItem: (_name: string): string | null => {
-      return cache.get(key) ?? null;
-    },
-    setItem: (_name: string, value: string): void => {
-      cache.set(key, value);
-      if (loaded) {
-        Preferences.set({ key, value }).catch(() => {});
+/// Restore from Preferences → localStorage if localStorage is empty.
+/// Call once before Zustand stores are created.
+export async function restoreFromPreferences(): Promise<void> {
+  for (const key of BACKED_UP) {
+    // Only restore if localStorage is missing (fresh install or data wipe)
+    if (localStorage.getItem(key) !== null) continue;
+    try {
+      const { value } = await Preferences.get({ key });
+      if (value !== null) {
+        localStorage.setItem(key, value);
       }
-    },
-    removeItem: (_name: string): void => {
-      cache.delete(key);
-      if (loaded) {
-        Preferences.remove({ key }).catch(() => {});
-      }
-    },
-  };
+    } catch { /* ignore */ }
+  }
 }
