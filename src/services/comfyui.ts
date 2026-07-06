@@ -92,13 +92,20 @@ export function getImageUrl(filename: string, subfolder?: string, type?: string)
   return `${getBaseUrl()}/view?${params.toString()}`;
 }
 
-/// Fetch current queue state from ComfyUI
+/// Fetch current queue state from ComfyUI.
+/// /queue returns tuples: [[number, prompt_id, ...], ...] — prompt_id is at index 1.
 export async function fetchQueueState(): Promise<QueueState> {
   try {
     const { data } = await axios.get(`${getBaseUrl()}/queue`);
+    // Parse tuple arrays: each entry is [taskNumber, promptId, outputs, extraData]
+    const parseTuples = (tuples: unknown[]): { prompt_id: string }[][] =>
+      tuples.map((entry) => {
+        const arr = entry as unknown[];
+        return [{ prompt_id: typeof arr[1] === 'string' ? arr[1] : '' }];
+      });
     return {
-      queue_running: (data.queue_running ?? []) as { prompt_id: string }[][],
-      queue_pending: (data.queue_pending ?? []) as { prompt_id: string }[][],
+      queue_running: parseTuples((data.queue_running ?? []) as unknown[]),
+      queue_pending: parseTuples((data.queue_pending ?? []) as unknown[]),
     };
   } catch {
     return { queue_running: [], queue_pending: [] };

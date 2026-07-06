@@ -163,6 +163,18 @@ export default function ConversationPage() {
               if (runningIds.has(t.comfyuiTaskId)) {
                 useTaskStore.getState().updateTask(t.id, { status: 'loading' });
               }
+              // Also try /history — the task may have completed without us seeing queue_running
+              const images = await fetchHistoryImages(t.comfyuiTaskId);
+              if (images.length > 0) {
+                useTaskStore.getState().updateTask(t.id, {
+                  status: 'success',
+                  images: images.map((img, i) => ({
+                    id: uuid(), groupId: t.id,
+                    localPath: getImageUrl(img.filename, img.subfolder, img.type),
+                    filename: img.filename, width: null, height: null, orderIndex: i,
+                  })),
+                });
+              }
               // Timeout for long-queued tasks
               if (timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
                 useTaskStore.getState().updateTask(t.id, { status: 'timeout' });
