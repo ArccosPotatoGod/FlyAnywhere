@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, Check } from 'lucide-react';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 import { useTaskStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
 import './ChatDetailPage.css';
@@ -8,28 +9,57 @@ import './ChatDetailPage.css';
 export default function ChatDetailPage() {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
-  const { tasks, updateTask } = useTaskStore();
+  const { tasks } = useTaskStore();
   const [viewerImage, setViewerImage] = useState<string | null>(null);
   const [viewerFilename, setViewerFilename] = useState<string>('image.png');
+  const [downloaded, setDownloaded] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
-  // Download image to device
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  // Download image using Capacitor Filesystem → saved to app documents
   const handleDownload = useCallback(async (url: string, filename: string) => {
     try {
+      setDownloaded(false);
+      // Fetch image as base64
       const response = await fetch(url);
       const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-    } catch {
-      // Fallback: open in new tab
-      window.open(url, '_blank');
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result as string;
+          // Strip data:image/...;base64, prefix
+          const comma = result.indexOf(',');
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+
+      // Save to app's Documents directory (accessible via file manager)
+      await Filesystem.writeFile({
+        path: filename,
+        data: base64,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+
+      setDownloaded(true);
+      showToast(`已保存: ${filename}`);
+    } catch (e) {
+      console.error('Download error:', e);
+      // Fallback: open image URL in system browser
+      try {
+        window.open(url, '_system');
+        showToast('已打开系统浏览器查看');
+      } catch {
+        showToast('保存失败，请检查存储权限');
+      }
     }
-  }, []);
+  }, [showToast]);
 
   // Find the task across all sessions
   let task = null;
@@ -81,7 +111,7 @@ export default function ChatDetailPage() {
                   src={img.localPath}
                   alt={img.filename}
                   className="bubble-image"
-                  onClick={() => { setViewerImage(img.localPath); setViewerFilename(img.filename); }}
+                  onClick={() => { setViewerImage(img.localPath); setViewerFilename(img.filename); setDownloaded(false); }}
                 />
               ))}
             </div>
@@ -104,16 +134,19 @@ export default function ChatDetailPage() {
         <div className="image-viewer-overlay" onClick={() => setViewerImage(null)}>
           <img src={viewerImage} alt="preview" className="image-viewer-img" />
           <button
-            className="image-download-btn"
+            className={`image-download-btn ${downloaded ? 'downloaded' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               handleDownload(viewerImage, viewerFilename);
             }}
           >
-            <Download size={20} />
+            {downloaded ? <Check size={20} /> : <Download size={20} />}
           </button>
         </div>
       )}
+
+      {/* Toast */}
+      {toast && <div className="image-viewer-toast">{toast}</div>}
     </div>
   );
 }

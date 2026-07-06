@@ -39,21 +39,45 @@
 .bubble-image {
   max-width: 100%; border-radius: var(--radius-sm); cursor: pointer;
   transition: transform var(--anim-fast);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.bubble-image:hover { transform: scale(1.02); }
+.bubble-image:active { transform: scale(0.98); }
 
+/* Image viewer — no tap highlight, no blue flash */
 .image-viewer-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.9);
   z-index: 200; display: flex; align-items: center; justify-content: center;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
-.image-viewer-img { max-width: 95vw; max-height: 95vh; object-fit: contain; }
+.image-viewer-img {
+  max-width: 95vw; max-height: 95vh; object-fit: contain;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .image-download-btn {
-  position: fixed; bottom: 40px; right: 20px;
+  position: fixed; bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  right: 20px;
   width: 48px; height: 48px; border-radius: var(--radius-full);
   border: none; background: var(--primary); color: #fff;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 201;
-  transition: opacity var(--anim-fast);
+  transition: background 0.2s, transform 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
 }
-.image-download-btn:active { opacity: 0.8; }
+.image-download-btn:active { transform: scale(0.92); }
+.image-download-btn.downloaded { background: var(--success); }
+
+.image-viewer-toast {
+  position: fixed; bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  left: 50%; transform: translateX(-50%);
+  background: #333; color: #fff; padding: 10px 24px; border-radius: var(--radius-md);
+  font-size: 13px; z-index: 250; white-space: nowrap;
+  animation: toastIn 0.3s ease;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(16px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
