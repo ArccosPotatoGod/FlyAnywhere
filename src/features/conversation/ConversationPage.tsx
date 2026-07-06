@@ -135,8 +135,12 @@ export default function ConversationPage() {
     }
   }, [currentSessionId]);
 
-  // Unified polling: /queue for status tracking, /history for results
+  // Unified polling: /queue for status tracking, /history for results.
+  // Uses a cycle counter to defer timeout on first poll — this prevents
+  // incorrectly timing out tasks that completed while the app was closed.
   useEffect(() => {
+    let cycle = 0;
+
     const timer = setInterval(async () => {
       try {
         const queueState = await fetchQueueState();
@@ -153,6 +157,7 @@ export default function ConversationPage() {
         const allTasks = useTaskStore.getState().tasks;
         const now = Date.now();
         const timeoutMs = config.timeoutMinutes * 60 * 1000;
+        const applyTimeout = cycle > 0; // skip timeout on first cycle
 
         for (const sessionTasks of Object.values(allTasks)) {
           for (const t of sessionTasks) {
@@ -163,7 +168,7 @@ export default function ConversationPage() {
               if (runningIds.has(t.comfyuiTaskId)) {
                 useTaskStore.getState().updateTask(t.id, { status: 'loading' });
               }
-              // Also try /history — the task may have completed without us seeing queue_running
+              // Also try /history — the task may have completed while app was closed
               const images = await fetchHistoryImages(t.comfyuiTaskId);
               if (images.length > 0) {
                 useTaskStore.getState().updateTask(t.id, {
@@ -175,8 +180,8 @@ export default function ConversationPage() {
                   })),
                 });
               }
-              // Timeout for long-queued tasks
-              if (timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
+              // Timeout for long-queued tasks (only after first rescue cycle)
+              if (applyTimeout && timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
                 useTaskStore.getState().updateTask(t.id, { status: 'timeout' });
               }
             } else if (t.status === 'loading') {
@@ -191,13 +196,14 @@ export default function ConversationPage() {
                     filename: img.filename, width: null, height: null, orderIndex: i,
                   })),
                 });
-              } else if (timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
+              } else if (applyTimeout && timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
                 useTaskStore.getState().updateTask(t.id, { status: 'timeout' });
               }
             }
           }
         }
       } catch { /* network error, ignore */ }
+      cycle++;
     }, 2000);
 
     return () => clearInterval(timer);
