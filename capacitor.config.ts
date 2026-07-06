@@ -12,6 +12,11 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: true,
   },
+  plugins: {
+    App: {
+      backgroundColor: '#ffffff',
+    },
+  },
 };
 
 export default config;

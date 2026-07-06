@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Plus, Send, ChevronUp, Sparkles } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
-import { parseFillableComponents, postPrompt, connectWebSocket, getImageUrl, buildPrompt, fetchHistoryImages } from '../../services/comfyui';
+import { parseFillableComponents, postPrompt, getImageUrl, buildPrompt, fetchHistoryImages, fetchQueueState } from '../../services/comfyui';
 import type { WorkflowInfo, ComponentInfo, TaskGroup, TaskStatus } from '../../types';
 import { v4 as uuid } from 'uuid';
 import Sidebar from '../sidebar/Sidebar';
@@ -14,7 +14,7 @@ import './ConversationPage.css';
 export default function ConversationPage() {
   const navigate = useNavigate();
   const { sessions, currentSessionId, config, createSession, setCurrentSession, setSelectedComponent: persistComponent, getSelectedComponentId } = useSessionStore();
-  // Reactive selectors for auto-update on WS events
+  // Reactive selectors for auto-update on polling events
   const tasks = useTaskStore((s) =>
     currentSessionId
       ? (s.tasks[currentSessionId] ?? []).slice().sort((a, b) => b.createdAt - a.createdAt)
@@ -32,6 +32,28 @@ export default function ConversationPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   const currentSession = sessions.find((s) => s.id === currentSessionId) ?? null;
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Show toast
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  // Expose overlay state for back-button handling
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('overlays', { detail: { sidebarOpen, workflowSheetOpen, componentPickerOpen } }));
+  }, [sidebarOpen, workflowSheetOpen, componentPickerOpen]);
+
+  // Listen for global toast events (e.g. from back-button handler)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { message: string };
+      showToast(detail.message);
+    };
+    window.addEventListener('toast', handler);
+    return () => window.removeEventListener('toast', handler);
+  }, [showToast]);
 
   // Re-parse components when switching sessions (e.g. after page refresh)
   useEffect(() => {
@@ -54,80 +76,61 @@ export default function ConversationPage() {
     }
   }, [currentSessionId]);
 
-  // Fallback: fetch results from /history when WS executed is missing
-  const fetchResultFromHistory = async (groupId: string, promptId: string) => {
-    try {
-      const images = await fetchHistoryImages(promptId);
-      if (images.length > 0) {
-        useTaskStore.getState().updateTask(groupId, {
-          status: 'success',
-          images: images.map((img, i) => ({
-            id: uuid(), groupId,
-            localPath: getImageUrl(img.filename, img.subfolder, img.type),
-            filename: img.filename, width: null, height: null, orderIndex: i,
-          })),
-        });
-      }
-    } catch { /* ignore */ }
-  };
-
-  // WebSocket connection for task status updates
+  // Unified polling: /queue for status tracking, /history for results
   useEffect(() => {
-    // Map comfyuiTaskId → our groupId
-    const getGroupId = (promptId: string): string | null => {
-      const all = useTaskStore.getState().tasks;
-      for (const sessionTasks of Object.values(all)) {
-        const found = sessionTasks.find((t) => t.comfyuiTaskId === promptId);
-        if (found) return found.id;
-      }
-      return null;
-    };
+    const timer = setInterval(async () => {
+      try {
+        const queueState = await fetchQueueState();
 
-    const cleanup = connectWebSocket((msg) => {
-      if (msg.type === 'execution_start') {
-        const gid = getGroupId(msg.data.prompt_id);
-        if (gid) updateTask(gid, { status: 'loading' });
-      } else if (msg.type === 'executed') {
-        const gid = getGroupId(msg.data.prompt_id);
-        const images = msg.data.output?.images as { filename: string; subfolder?: string; type?: string }[] | undefined;
-        if (gid && images && images.length > 0) {
-          updateTask(gid, {
-            status: 'success',
-            images: images.map((img, i) => ({
-              id: uuid(), groupId: gid,
-              localPath: getImageUrl(img.filename, img.subfolder, img.type),
-              filename: img.filename, width: null, height: null, orderIndex: i,
-            })),
-          });
-        }
-      } else if (msg.type === 'execution_error') {
-        const gid = getGroupId(msg.data.prompt_id);
-        if (gid) updateTask(gid, { status: 'failed', errorMessage: msg.data.exception });
-      }
-    });
-    return cleanup;
-  }, []);
-
-  // Poll /history for tasks stuck in loading state (no executed event from ComfyUI)
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const all = useTaskStore.getState().tasks;
-      for (const sessionTasks of Object.values(all)) {
-        for (const t of sessionTasks) {
-          if (t.status === 'loading' && t.comfyuiTaskId) {
-            fetchResultFromHistory(t.id, t.comfyuiTaskId);
+        // Collect all running prompt IDs
+        const runningIds = new Set<string>();
+        for (const batch of queueState.queue_running) {
+          for (const item of batch) {
+            if (item.prompt_id) runningIds.add(item.prompt_id);
           }
         }
-      }
-    }, 3000);
-    return () => clearInterval(timer);
-  }, []);
 
-  // Show toast
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  }, []);
+        // Scan all tasks across all sessions
+        const allTasks = useTaskStore.getState().tasks;
+        const now = Date.now();
+        const timeoutMs = config.timeoutMinutes * 1000;
+
+        for (const sessionTasks of Object.values(allTasks)) {
+          for (const t of sessionTasks) {
+            if (!t.comfyuiTaskId) continue;
+
+            if (t.status === 'queued') {
+              // Check if now running on server
+              if (runningIds.has(t.comfyuiTaskId)) {
+                useTaskStore.getState().updateTask(t.id, { status: 'loading' });
+              }
+              // Timeout for long-queued tasks
+              if (timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
+                useTaskStore.getState().updateTask(t.id, { status: 'timeout' });
+              }
+            } else if (t.status === 'loading') {
+              // Check /history for completed results
+              const images = await fetchHistoryImages(t.comfyuiTaskId);
+              if (images.length > 0) {
+                useTaskStore.getState().updateTask(t.id, {
+                  status: 'success',
+                  images: images.map((img, i) => ({
+                    id: uuid(), groupId: t.id,
+                    localPath: getImageUrl(img.filename, img.subfolder, img.type),
+                    filename: img.filename, width: null, height: null, orderIndex: i,
+                  })),
+                });
+              } else if (timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
+                useTaskStore.getState().updateTask(t.id, { status: 'timeout' });
+              }
+            }
+          }
+        }
+      } catch { /* network error, ignore */ }
+    }, 2000);
+
+    return () => clearInterval(timer);
+  }, [config.timeoutMinutes]);
 
   // Create new session with workflow
   const handleCreateSession = async () => {
@@ -142,6 +145,14 @@ export default function ConversationPage() {
     setComponents(comps);
     if (comps.length > 0) setSelectedComponent(comps[0]);
     showToast('会话已创建');
+  };
+
+  // Auto-grow textarea
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setPromptText(e.target.value);
+    const el = e.target;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
   };
 
   // Send prompt
@@ -160,6 +171,10 @@ export default function ConversationPage() {
 
     addTask(currentSession.id, task);
     setPromptText('');
+    // Reset textarea height
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
 
     try {
       const rawWorkflow = useSessionStore.getState().getWorkflow(currentSession.id);
@@ -185,6 +200,14 @@ export default function ConversationPage() {
         updateTask(groupId, { status: 'failed', errorMessage: err.message ?? '未知错误' });
         showToast(`发送失败: ${err.message ?? '未知错误'}`);
       }
+    }
+  };
+
+  // Handle Enter to send, Shift+Enter for newline
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
     }
   };
 
@@ -256,13 +279,14 @@ export default function ConversationPage() {
               <ChevronUp size={16} />
             </button>
             <div className="input-field-wrapper">
-              <input
+              <textarea
+                ref={textareaRef}
                 className="input-field"
-                type="text"
                 placeholder="输入提示词..."
                 value={promptText}
-                onChange={(e) => setPromptText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                onChange={handleTextareaChange}
+                onKeyDown={handleKeyDown}
+                rows={1}
               />
             </div>
             <button
@@ -277,7 +301,7 @@ export default function ConversationPage() {
         </footer>
       )}
 
-      {/* Component picker — rendered at page level to avoid clipping */}
+      {/* Component picker */}
       {componentPickerOpen && (
         <>
           <div className="overlay" onClick={() => setComponentPickerOpen(false)} />

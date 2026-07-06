@@ -47,3 +47,12 @@
   cursor: pointer;
 }
 .image-viewer-img { max-width: 95vw; max-height: 95vh; object-fit: contain; }
+.image-download-btn {
+  position: fixed; bottom: 40px; right: 20px;
+  width: 48px; height: 48px; border-radius: var(--radius-full);
+  border: none; background: var(--primary); color: #fff;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 201;
+  transition: opacity var(--anim-fast);
+}
+.image-download-btn:active { opacity: 0.8; }

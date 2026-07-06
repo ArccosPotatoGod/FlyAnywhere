@@ -2,17 +2,11 @@ import axios from 'axios';
 import type { AppConfig, WorkflowInfo, ComponentInfo } from '../types';
 import { useSessionStore } from '../store/sessionStore';
 
-let ws: WebSocket | null = null;
-let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-
-// ===== WS Types =====
-export type WsMessage =
-  | { type: 'execution_start'; data: { prompt_id: string } }
-  | { type: 'executing'; data: { prompt_id: string; node: string } }
-  | { type: 'progress'; data: { value: number; max: number } }
-  | { type: 'executed'; data: { prompt_id: string; output: { images: { filename: string }[] } } }
-  | { type: 'execution_error'; data: { prompt_id: string; exception: string } }
-  | { type: 'status'; data: Record<string, unknown> };
+// ===== Queue state types =====
+export interface QueueState {
+  queue_running: { prompt_id: string }[][];
+  queue_pending: { prompt_id: string }[][];
+}
 
 // ===== REST API =====
 
@@ -98,36 +92,17 @@ export function getImageUrl(filename: string, subfolder?: string, type?: string)
   return `${getBaseUrl()}/view?${params.toString()}`;
 }
 
-// ===== WebSocket =====
-
-export function connectWebSocket(onMessage: (msg: WsMessage) => void): () => void {
-  if (ws) { ws.close(); ws = null; }
-  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-
-  const { config } = useSessionStore.getState();
-  const url = `ws://${config.serverHost}:${config.serverPort}/ws?clientId=fly_anytime`;
-
-  const socket = new WebSocket(url);
-  ws = socket;
-
-  socket.onmessage = (event) => {
-    try {
-      const raw = JSON.parse(event.data);
-      if (raw.type && raw.data) onMessage(raw as WsMessage);
-    } catch { /* ignore */ }
-  };
-
-  socket.onclose = () => {
-    ws = null;
-    reconnectTimer = setTimeout(() => connectWebSocket(onMessage), 5000);
-  };
-
-  socket.onerror = () => socket.close();
-
-  return () => {
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    if (ws) { ws.close(); ws = null; }
-  };
+/// Fetch current queue state from ComfyUI
+export async function fetchQueueState(): Promise<QueueState> {
+  try {
+    const { data } = await axios.get(`${getBaseUrl()}/queue`);
+    return {
+      queue_running: (data.queue_running ?? []) as { prompt_id: string }[][],
+      queue_pending: (data.queue_pending ?? []) as { prompt_id: string }[][],
+    };
+  } catch {
+    return { queue_running: [], queue_pending: [] };
+  }
 }
 
 // ===== Component Parsing (API format only) =====

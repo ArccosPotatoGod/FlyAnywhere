@@ -61,6 +61,7 @@ body {
   color: var(--text);
   overflow: hidden;
   height: 100vh;
+  padding-top: env(safe-area-inset-top);
 }
 
 #root {

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { useTaskStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
 import './ChatDetailPage.css';
@@ -10,6 +10,26 @@ export default function ChatDetailPage() {
   const navigate = useNavigate();
   const { tasks, updateTask } = useTaskStore();
   const [viewerImage, setViewerImage] = useState<string | null>(null);
+  const [viewerFilename, setViewerFilename] = useState<string>('image.png');
+
+  // Download image to device
+  const handleDownload = useCallback(async (url: string, filename: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      // Fallback: open in new tab
+      window.open(url, '_blank');
+    }
+  }, []);
 
   // Find the task across all sessions
   let task = null;
@@ -61,7 +81,7 @@ export default function ChatDetailPage() {
                   src={img.localPath}
                   alt={img.filename}
                   className="bubble-image"
-                  onClick={() => setViewerImage(img.localPath)}
+                  onClick={() => { setViewerImage(img.localPath); setViewerFilename(img.filename); }}
                 />
               ))}
             </div>
@@ -83,6 +103,15 @@ export default function ChatDetailPage() {
       {viewerImage && (
         <div className="image-viewer-overlay" onClick={() => setViewerImage(null)}>
           <img src={viewerImage} alt="preview" className="image-viewer-img" />
+          <button
+            className="image-download-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDownload(viewerImage, viewerFilename);
+            }}
+          >
+            <Download size={20} />
+          </button>
         </div>
       )}
     </div>
