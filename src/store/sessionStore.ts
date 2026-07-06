@@ -92,7 +92,7 @@ export const useSessionStore = create<SessionState>()(
       },
     }),
     {
-      name: 'comfyapp-sessions',
+      name: 'fly-anytime-sessions',
       merge: (persisted, current) => {
         const p = persisted as Partial<SessionState>;
         return {
@@ -163,6 +163,6 @@ export const useTaskStore = create<TaskState>()(
 
       clearAll: () => set({ tasks: {} }),
     }),
-    { name: 'comfyapp-tasks' }
+    { name: 'fly-anytime-tasks' }
   )
 );

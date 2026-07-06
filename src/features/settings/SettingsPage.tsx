@@ -63,7 +63,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `comfyapp-theme-${themeConfig.name}.json`;
+    a.download = `fly-anytime-theme-${themeConfig.name}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

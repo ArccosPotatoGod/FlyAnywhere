@@ -64,7 +64,7 @@ export async function fetchWorkflowContent(filename: string): Promise<Record<str
 export async function postPrompt(workflow: Record<string, unknown>): Promise<string> {
   const { data } = await axios.post(`${getBaseUrl()}/prompt`, {
     prompt: workflow,
-    client_id: 'comfy_app',
+    client_id: 'fly_anytime',
   });
   return data.prompt_id as string;
 }
@@ -105,7 +105,7 @@ export function connectWebSocket(onMessage: (msg: WsMessage) => void): () => voi
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
 
   const { config } = useSessionStore.getState();
-  const url = `ws://${config.serverHost}:${config.serverPort}/ws?clientId=comfy_app`;
+  const url = `ws://${config.serverHost}:${config.serverPort}/ws?clientId=fly_anytime`;
 
   const socket = new WebSocket(url);
   ws = socket;
