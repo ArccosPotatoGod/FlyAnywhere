@@ -47,6 +47,14 @@
 .task-content {
   flex: 1; display: flex; flex-direction: column; min-width: 0;
 }
+.task-refresh-btn {
+  width: 28px; height: 28px; border-radius: var(--radius-full);
+  border: none; background: transparent; color: var(--text-secondary);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background var(--anim-fast), color var(--anim-fast);
+  flex-shrink: 0;
+}
+.task-refresh-btn:hover { background: var(--divider); color: var(--primary); }
 .task-text {
   font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }

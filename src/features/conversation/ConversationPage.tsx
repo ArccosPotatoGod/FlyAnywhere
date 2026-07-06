@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Plus, Send, ChevronUp, Sparkles } from 'lucide-react';
+import { Menu, Plus, Send, ChevronUp, Sparkles, RefreshCw } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { parseFillableComponents, postPrompt, getImageUrl, buildPrompt, fetchHistoryImages, fetchQueueState } from '../../services/comfyui';
@@ -39,6 +39,65 @@ export default function ConversationPage() {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   }, []);
+
+  // Manual refresh for a single task — poll /queue and /history
+  const refreshTask = useCallback(async (task: TaskGroup) => {
+    if (!task.comfyuiTaskId) {
+      showToast('任务尚未提交到服务器');
+      return;
+    }
+    try {
+      // Check queue state for queued tasks
+      if (task.status === 'queued') {
+        const queueState = await fetchQueueState();
+        const runningIds = new Set<string>();
+        for (const batch of queueState.queue_running) {
+          for (const item of batch) {
+            if (item.prompt_id) runningIds.add(item.prompt_id);
+          }
+        }
+        if (runningIds.has(task.comfyuiTaskId)) {
+          useTaskStore.getState().updateTask(task.id, { status: 'loading' });
+          showToast('任务已开始执行');
+          return;
+        }
+        // Also try history in case we missed the complete cycle
+        const images = await fetchHistoryImages(task.comfyuiTaskId);
+        if (images.length > 0) {
+          useTaskStore.getState().updateTask(task.id, {
+            status: 'success',
+            images: images.map((img, i) => ({
+              id: uuid(), groupId: task.id,
+              localPath: getImageUrl(img.filename, img.subfolder, img.type),
+              filename: img.filename, width: null, height: null, orderIndex: i,
+            })),
+          });
+          showToast('图片已取回');
+        } else {
+          showToast('仍在排队中');
+        }
+      } else if (task.status === 'loading') {
+        const images = await fetchHistoryImages(task.comfyuiTaskId);
+        if (images.length > 0) {
+          useTaskStore.getState().updateTask(task.id, {
+            status: 'success',
+            images: images.map((img, i) => ({
+              id: uuid(), groupId: task.id,
+              localPath: getImageUrl(img.filename, img.subfolder, img.type),
+              filename: img.filename, width: null, height: null, orderIndex: i,
+            })),
+          });
+          showToast('图片已取回');
+        } else {
+          showToast('仍在生成中');
+        }
+      } else if (task.status === 'success' || task.status === 'failed' || task.status === 'timeout') {
+        showToast('任务已完成');
+      }
+    } catch {
+      showToast('刷新失败，请检查网络');
+    }
+  }, [showToast]);
 
   // Expose overlay state for back-button handling
   useEffect(() => {
@@ -256,6 +315,16 @@ export default function ConversationPage() {
                   <span className="task-text">{task.promptText}</span>
                   <span className="task-meta">{task.componentTitle}</span>
                 </div>
+                <button
+                  className="task-refresh-btn"
+                  title="刷新"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    refreshTask(task);
+                  }}
+                >
+                  <RefreshCw size={14} />
+                </button>
                 <ChevronUp size={16} style={{ transform: 'rotate(90deg)', opacity: 0.3 }} />
               </div>
             ))}
