@@ -95,10 +95,14 @@ export default function ChatDetailPage() {
     );
   }
 
-  // Scroll to bottom when messages change or status changes
+  // Scroll to bottom only when new messages arrive (not on initial mount)
+  const prevMsgLen = useRef(task.messages.length);
   useEffect(() => {
-    bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
-  }, [task.messages.length, task.status]);
+    if (task.messages.length > prevMsgLen.current) {
+      bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
+    }
+    prevMsgLen.current = task.messages.length;
+  }, [task.messages.length]);
 
   const time = new Date(task.createdAt).toLocaleString('zh-CN');
   const globalQueue = useTaskStore((s) => s.queue);

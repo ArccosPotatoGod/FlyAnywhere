@@ -281,9 +281,6 @@ export default function ConversationPage() {
               </button>
             </div>
           </div>
-          <div className="seed-display">
-            种子: {currentSession.lastSeed || '—'}
-          </div>
         </footer>
       )}
 
