@@ -5,7 +5,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { useTaskStore } from '../../store/sessionStore';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
 import StatusIcon from '../../components/StatusIcon';
-import type { ChatMessage, TaskGroup } from '../../types';
+import type { TaskGroup } from '../../types';
 import './ChatDetailPage.css';
 
 export default function ChatDetailPage() {
@@ -105,26 +105,6 @@ export default function ChatDetailPage() {
   const time = new Date(task.createdAt).toLocaleString('zh-CN');
   const isRunning = task.uncompletedComfyuiTaskIds && task.uncompletedComfyuiTaskIds.length > 0;
 
-  const renderMessage = (msg: ChatMessage) => {
-    if (msg.kind === 'image') {
-      return (
-        <img
-          key={msg.id}
-          src={msg.imagePath}
-          alt={msg.filename ?? 'result'}
-          className="bubble-image"
-          onClick={() => { setViewerImage(msg.imagePath); setViewerFilename(msg.filename ?? 'image.png'); setDownloaded(false); }}
-        />
-      );
-    }
-    return (
-      <div key={msg.id} className="bubble-error">
-        <StatusIcon status="failed" />
-        <span>{msg.text}</span>
-      </div>
-    );
-  };
-
   return (
     <div className="chat-detail-page">
       <header className="chat-detail-bar">
@@ -139,14 +119,23 @@ export default function ChatDetailPage() {
           <p>{task.promptText}</p>
         </div>
 
-        {/* Messages (images + text) */}
-        {task.messages.length > 0 && (
-          <div className="chat-bubble assistant-bubble">
-            <div className="bubble-images">
-              {task.messages.map(renderMessage)}
-            </div>
+        {/* Messages — each as its own bubble */}
+        {task.messages.map((msg) => (
+          <div key={msg.id} className="chat-bubble assistant-bubble">
+            {msg.kind === 'image' ? (
+              <img
+                src={msg.imagePath}
+                alt={msg.filename ?? 'result'}
+                className="bubble-image"
+                onClick={() => { setViewerImage(msg.imagePath); setViewerFilename(msg.filename ?? 'image.png'); setDownloaded(false); }}
+              />
+            ) : (
+              <div className="bubble-text">
+                <span>{msg.text}</span>
+              </div>
+            )}
           </div>
-        )}
+        ))}
 
         {/* Pending/running indicator — shown while queue has items */}
         {isRunning && (

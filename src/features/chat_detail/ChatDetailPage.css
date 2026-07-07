@@ -32,6 +32,7 @@
   align-self: flex-start; background: var(--assistant-bubble-bg);
   color: var(--assistant-bubble-text); border-bottom-left-radius: var(--radius-sm);
 }
+.bubble-text { font-size: 13px; }
 .bubble-loading, .bubble-error {
   display: flex; align-items: center; gap: var(--spacing-sm);
 }
