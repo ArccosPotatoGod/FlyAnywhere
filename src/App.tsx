@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import ConversationPage from './features/conversation/ConversationPage';
 import ChatDetailPage from './features/chat_detail/ChatDetailPage';
 import SettingsPage from './features/settings/SettingsPage';
+import TaskPoller from './services/TaskPoller';
 import { useThemeStore } from './store/themeStore';
 
 function BackButtonHandler() {
@@ -62,6 +63,7 @@ export default function AppRoot() {
   return (
     <div data-theme={themeMode} style={{ height: '100vh' }}>
       <HashRouter>
+        <TaskPoller />
         <BackButtonHandler />
         <Routes>
           <Route path="/" element={<ConversationPage />} />
