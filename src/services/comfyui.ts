@@ -188,11 +188,10 @@ export function buildPrompt(
     }
   }
 
-  // 2. Manipulate KSampler seed — use lastSeed as base so increment/decrement work
+  // 2. Replace seed on ALL nodes that have a seed input
   let newSeed = lastSeed ?? 0;
   for (const [nodeId, nodeData] of Object.entries(wf)) {
     const n = nodeData as Record<string, unknown>;
-    if (n.class_type !== 'KSampler' && n.class_type !== 'KSamplerAdvanced') continue;
     const inputs = n.inputs as Record<string, unknown>;
     if (inputs.seed === undefined) continue;
 
