@@ -188,7 +188,7 @@ function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCanc
     <div
       className="sidebar-item"
       onClick={onClick}
-      onContextMenu={(e) => { e.preventDefault(); if (!folder.isDefault) onDelete(folder.id); }}
+      onContextMenu={(e) => { e.preventDefault(); if (!folder.isDefault && confirm(`确定删除收藏夹"${folder.name}"？其中的收藏内容也会被移除。`)) onDelete(folder.id); }}
     >
       <span className="sidebar-item-name">{folder.name}</span>
       {folder.isDefault && <span className="sidebar-default-tag">默认</span>}
