@@ -30,6 +30,15 @@ export default function ConversationPage() {
   const [components, setComponents] = useState<ComponentInfo[]>([]);
   const [componentPickerOpen, setComponentPickerOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // Restore scroll position on mount
+  useEffect(() => {
+    const saved = sessionStorage.getItem('conversation-scroll');
+    if (saved && bodyRef.current) {
+      bodyRef.current.scrollTop = parseInt(saved, 10);
+    }
+  }, []);
 
   const currentSession = sessions.find((s) => s.id === currentSessionId) ?? null;
   const setSeedBehavior = useSessionStore((s) => s.setSeedBehavior);
@@ -317,7 +326,15 @@ export default function ConversationPage() {
       </header>
 
       {/* Body */}
-      <main className="conversation-body">
+      <main
+        className="conversation-body"
+        ref={bodyRef}
+        onScroll={() => {
+          if (bodyRef.current) {
+            sessionStorage.setItem('conversation-scroll', String(bodyRef.current.scrollTop));
+          }
+        }}
+      >
         {!currentSession ? (
           <div className="empty-state">
             <Sparkles size={48} className="empty-icon" />
