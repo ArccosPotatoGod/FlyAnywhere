@@ -26,7 +26,7 @@
 .sidebar-item:hover, .sidebar-item.active { background: var(--sidebar-selected); }
 .sidebar-item-content { flex: 1; min-width: 0; }
 .sidebar-item-name {
-  font-size: 14px; display: block; white-space: nowrap;
+  font-size: 14px; font-weight: 500; display: block; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
 .sidebar-item-time { font-size: 10px; color: var(--text-secondary); }
