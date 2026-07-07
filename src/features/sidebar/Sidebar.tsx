@@ -70,7 +70,14 @@ export default function Sidebar({ onClose }: Props) {
                 onCancel={() => setEditingId(null)}
                 onDelete={(id, name) => setDeleteConfirm({ id, name })}
                 onClick={() => handleSelect(session.id)}
-                extra={<span className="sidebar-item-time">{new Date(session.updatedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>}
+                extra={
+                  <div className="sidebar-item-right">
+                    <div className="sidebar-item-meta">
+                      <span className="sidebar-workflow-tag">{session.workflowName}</span>
+                      <span className="sidebar-item-time">{new Date(session.updatedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                  </div>
+                }
               />
             ))
           )}

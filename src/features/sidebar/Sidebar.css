@@ -29,7 +29,14 @@
   font-size: 14px; display: block; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
-.sidebar-item-time { font-size: 11px; color: var(--text-secondary); }
+.sidebar-item-time { font-size: 10px; color: var(--text-secondary); }
+.sidebar-item-right { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.sidebar-item-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: 100%; }
+.sidebar-workflow-tag {
+  font-size: 10px; color: var(--primary); background: var(--sidebar-selected);
+  padding: 1px 6px; border-radius: var(--radius-sm); max-width: 100px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .sidebar-delete-btn {
   width: 28px; height: 28px; border: none; background: transparent;
   color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-sm);

@@ -153,15 +153,7 @@ export default function ConversationPage() {
         <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
           <Menu size={22} />
         </button>
-        <h1
-          className="app-title"
-          onClick={() => {
-            if (currentSession) {
-              const name = prompt('重命名会话:', currentSession.displayName);
-              if (name) useSessionStore.getState().renameSession(currentSession.id, name);
-            }
-          }}
-        >
+        <h1 className="app-title">
           {currentSession?.displayName ?? 'Fly Anytime'}
         </h1>
         <button className="icon-btn" onClick={handleCreateSession}>
