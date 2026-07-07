@@ -9,6 +9,15 @@
   padding: var(--spacing-lg) var(--spacing-md) var(--spacing-md);
   border-bottom: 1px solid var(--divider); flex-shrink: 0;
 }
+.sidebar-header-top {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-add-session-btn {
+  width: 30px; height: 30px; border-radius: var(--radius-full);
+  border: none; background: var(--primary); color: #fff;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
 .sidebar-header h2 { font-size: 18px; font-weight: 700; }
 .sidebar-subtitle { font-size: 12px; color: var(--text-secondary); }
 .sidebar-list {
