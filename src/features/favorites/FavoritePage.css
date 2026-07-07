@@ -1,0 +1,19 @@
+.favorites-page {
+  display: flex; flex-direction: column; height: 100vh; background: var(--bg);
+}
+.fav-tabs {
+  display: flex; border-bottom: 1px solid var(--divider);
+  padding: 0 var(--spacing-md); gap: var(--spacing-lg); flex-shrink: 0;
+}
+.fav-tab {
+  padding: 10px 0; border: none; background: none; cursor: pointer;
+  font-size: 14px; font-family: inherit; color: var(--text-secondary);
+  border-bottom: 2px solid transparent; transition: color var(--anim-fast), border-color var(--anim-fast);
+  -webkit-tap-highlight-color: transparent; outline: none;
+}
+.fav-tab.active {
+  color: var(--primary); border-bottom-color: var(--primary);
+}
+.fav-body {
+  flex: 1; overflow-y: auto;
+}

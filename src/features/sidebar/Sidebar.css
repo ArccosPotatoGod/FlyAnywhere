@@ -40,6 +40,31 @@
 .sidebar-delete-btn:hover {
   color: var(--failed); background: rgba(244,67,54,0.1);
 }
+.sidebar-section { padding: var(--spacing-sm) 0; }
+.sidebar-section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px var(--spacing-md); font-size: 12px;
+  color: var(--text-secondary); font-weight: 600;
+}
+.sidebar-add-btn {
+  width: 24px; height: 24px; border-radius: var(--radius-full);
+  border: none; background: var(--surface); color: var(--text-secondary);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.sidebar-list-sm { padding: 0; }
+.sidebar-folder-input {
+  flex: 1; border: none; outline: none; background: transparent;
+  color: var(--text); font-size: 13px; font-family: inherit; padding: 2px 0;
+}
+.sidebar-action-btn {
+  border: none; background: none; cursor: pointer; color: var(--text-secondary);
+  padding: 2px; -webkit-tap-highlight-color: transparent;
+}
+.sidebar-default-tag {
+  font-size: 10px; color: var(--text-secondary); background: var(--surface);
+  padding: 1px 6px; border-radius: var(--radius-full);
+}
 .sidebar-footer {
   padding: var(--spacing-md); border-top: 1px solid var(--divider);
 }

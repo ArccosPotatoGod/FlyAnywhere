@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 
 interface Props {
   onRefresh: () => Promise<void>;
-  scrollRef: React.RefObject<HTMLDivElement | null>;
+  scrollRef: React.RefObject<HTMLDivElement>;
   onScroll?: () => void;
   children: React.ReactNode;
 }

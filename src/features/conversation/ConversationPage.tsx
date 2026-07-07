@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Plus, ArrowUp, ChevronUp, Sparkles, Shuffle } from 'lucide-react';
+import { Menu, Plus, ArrowUp, ChevronUp, Sparkles, Shuffle, Star } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { parseFillableComponents } from '../../services/comfyui';
@@ -11,6 +11,8 @@ import Sidebar from '../sidebar/Sidebar';
 import WorkflowSelector from '../workflow_selector/WorkflowSelector';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
+import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
+import { useFavoriteStore } from '../../store/favoriteStore';
 import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
 import { findGroup } from '../../store/helpers';
 import './ConversationPage.css';
@@ -34,7 +36,9 @@ export default function ConversationPage() {
   const [components, setComponents] = useState<ComponentInfo[]>([]);
   const [componentPickerOpen, setComponentPickerOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [favPicker, setFavPicker] = useState<{ type: 'conversation'; targetId: string } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const isConvFavorited = useFavoriteStore((s) => s.isFavorited);
 
   // Restore scroll position on mount
   useEffect(() => {
@@ -221,7 +225,16 @@ export default function ConversationPage() {
         ) : (
           <div className="task-list">
             {tasks.map((task) => (
-              <div key={task.id} className="task-item" onClick={() => navigate(`/chat/${task.id}`)}>
+              <div key={task.id} className="task-item" style={{ position: 'relative' }} onClick={() => navigate(`/chat/${task.id}`)}>
+                <button
+                  className="task-fav-star"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFavPicker({ type: 'conversation', targetId: task.id });
+                  }}
+                >
+                  <Star size={16} fill={isConvFavorited(task.id) ? '#f5a623' : 'none'} color={isConvFavorited(task.id) ? '#f5a623' : 'var(--text-secondary)'} />
+                </button>
                 <StatusIcon status={task.status} />
                 <div className="task-content">
                   <span className="task-text">{task.promptText}</span>
@@ -333,6 +346,15 @@ export default function ConversationPage() {
 
       {/* Toast */}
       {toast && <div className="toast">{toast}</div>}
+
+      {/* Favorite folder picker */}
+      {favPicker && (
+        <FavoriteFolderPicker
+          type={favPicker.type}
+          targetId={favPicker.targetId}
+          onClose={() => setFavPicker(null)}
+        />
+      )}
     </div>
   );
 }

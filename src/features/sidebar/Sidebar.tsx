@@ -1,16 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, Trash2 } from 'lucide-react';
+import { Settings, Trash2, Plus, Edit2, Check, X } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
+import { useFavoriteStore } from '../../store/favoriteStore';
 import './Sidebar.css';
 
 interface Props {
   onClose: () => void;
+  favoritesMode?: boolean;
+  tab?: 'conversation' | 'image';
+  onTabChange?: (tab: 'conversation' | 'image') => void;
 }
 
-export default function Sidebar({ onClose }: Props) {
+export default function Sidebar({ onClose, favoritesMode, tab, onTabChange }: Props) {
   const navigate = useNavigate();
   const { sessions, currentSessionId, setCurrentSession, deleteSession } = useSessionStore();
+  const favFolders = useFavoriteStore((s) => s.folders);
+  const createFolder = useFavoriteStore((s) => s.createFolder);
+  const renameFolder = useFavoriteStore((s) => s.renameFolder);
+  const deleteFolder = useFavoriteStore((s) => s.deleteFolder);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
 
   const handleSelect = (id: string) => {
     setCurrentSession(id);
@@ -70,6 +80,45 @@ export default function Sidebar({ onClose }: Props) {
         )}
       </div>
 
+      {/* Favorites section */}
+      <div className="sidebar-section">
+        <div className="sidebar-section-header">
+          <span>对话收藏</span>
+          <button className="sidebar-add-btn" onClick={() => { createFolder('conversation'); if (onTabChange) onTabChange('conversation'); }}>
+            <Plus size={14} />
+          </button>
+        </div>
+        <div className="sidebar-list sidebar-list-sm">
+          {favFolders.filter((f) => f.type === 'conversation').map((f) => (
+            <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
+              onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
+              onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
+              onCancel={() => setEditingId(null)}
+              onDelete={(id) => deleteFolder(id)}
+              onClick={() => { onClose(); if (onTabChange) onTabChange('conversation'); navigate('/favorites'); }}
+            />
+          ))}
+        </div>
+
+        <div className="sidebar-section-header">
+          <span>图片收藏</span>
+          <button className="sidebar-add-btn" onClick={() => { createFolder('image'); if (onTabChange) onTabChange('image'); }}>
+            <Plus size={14} />
+          </button>
+        </div>
+        <div className="sidebar-list sidebar-list-sm">
+          {favFolders.filter((f) => f.type === 'image').map((f) => (
+            <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
+              onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
+              onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
+              onCancel={() => setEditingId(null)}
+              onDelete={(id) => deleteFolder(id)}
+              onClick={() => { onClose(); if (onTabChange) onTabChange('image'); navigate('/favorites'); }}
+            />
+          ))}
+        </div>
+      </div>
+
       <div className="sidebar-footer">
         <button className="sidebar-settings-btn" onClick={handleSettings}>
           <Settings size={18} />
@@ -77,5 +126,50 @@ export default function Sidebar({ onClose }: Props) {
         </button>
       </div>
     </aside>
+  );
+}
+
+// Sub-component: editable sidebar folder item
+function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCancel, onDelete, onClick }: {
+  folder: { id: string; name: string; isDefault: boolean };
+  editingId: string | null; editName: string;
+  onEdit: (id: string, name: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  onDelete: (id: string) => void;
+  onClick: () => void;
+}) {
+  const isEditing = editingId === folder.id;
+
+  if (isEditing) {
+    return (
+      <div className="sidebar-item">
+        <input
+          className="sidebar-folder-input"
+          value={editName}
+          onChange={(e) => onEdit(folder.id, e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && onSave()}
+          autoFocus
+        />
+        <button className="sidebar-action-btn" onClick={onSave}><Check size={14} /></button>
+        <button className="sidebar-action-btn" onClick={onCancel}><X size={14} /></button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="sidebar-item"
+      onClick={onClick}
+      onContextMenu={(e) => { e.preventDefault(); if (!folder.isDefault) onDelete(folder.id); }}
+    >
+      <span className="sidebar-item-name">{folder.name}</span>
+      {folder.isDefault && <span className="sidebar-default-tag">默认</span>}
+      {!folder.isDefault && (
+        <button className="sidebar-action-btn" onClick={(e) => { e.stopPropagation(); onEdit(folder.id, folder.name); }}>
+          <Edit2 size={12} />
+        </button>
+      )}
+    </div>
   );
 }

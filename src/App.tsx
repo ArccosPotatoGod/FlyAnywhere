@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { App } from '@capacitor/app';
 import ConversationPage from './features/conversation/ConversationPage';
 import ChatDetailPage from './features/chat_detail/ChatDetailPage';
 import SettingsPage from './features/settings/SettingsPage';
+import FavoritePage from './features/favorites/FavoritePage';
 import TaskPoller from './services/TaskPoller';
+import BottomNav from './components/BottomNav';
 import { useThemeStore, applyThemeToDOM } from './store/themeStore';
 
 function BackButtonHandler() {
@@ -19,7 +21,6 @@ function BackButtonHandler() {
 
     App.addListener('backButton', () => {
       if (cancelled) return;
-      // Check if overlays are open (sidebar, workflow-selector, component-picker)
       const overlayEl = document.querySelector('.overlay');
       if (overlayEl) {
         (overlayEl as HTMLElement).click();
@@ -27,12 +28,12 @@ function BackButtonHandler() {
       }
 
       // If on a sub-page, go back to home
-      if (location.pathname !== '/') {
+      if (location.pathname !== '/' && location.pathname !== '/favorites') {
         navigate('/', { replace: true });
         return;
       }
 
-      // On home page: double-press to exit
+      // On home/favorites page: double-press to exit
       const now = Date.now();
       if (now - lastBackPress.current < 2000) {
         App.exitApp();
@@ -57,10 +58,20 @@ function BackButtonHandler() {
   return null;
 }
 
+function MainLayout() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        <Outlet />
+      </div>
+      <BottomNav />
+    </div>
+  );
+}
+
 export default function AppRoot() {
   const themeConfig = useThemeStore((s) => s.config);
 
-  // Apply theme on mount
   useEffect(() => {
     applyThemeToDOM(themeConfig);
   }, []);
@@ -71,7 +82,10 @@ export default function AppRoot() {
         <TaskPoller />
         <BackButtonHandler />
         <Routes>
-          <Route path="/" element={<ConversationPage />} />
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<ConversationPage />} />
+            <Route path="/favorites" element={<FavoritePage />} />
+          </Route>
           <Route path="/chat/:groupId" element={<ChatDetailPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>

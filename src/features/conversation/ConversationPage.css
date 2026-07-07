@@ -1,5 +1,5 @@
 .conversation-page {
-  display: flex; flex-direction: column; height: 100vh;
+  display: flex; flex-direction: column; height: 100%;
   background: var(--bg); position: relative;
 }
 .app-bar {
@@ -46,6 +46,7 @@
   display: flex; align-items: center; gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-md);
   cursor: pointer; transition: background var(--anim-fast);
+  padding-left: 36px; /* room for favorite star */
 }
 .task-item:hover { background: var(--surface); }
 .task-content {

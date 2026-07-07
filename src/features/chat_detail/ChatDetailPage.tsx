@@ -8,6 +8,9 @@ import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
 import { v4 as uuid } from 'uuid';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
+import ImageThumbnail from '../../components/ImageThumbnail';
+import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
+import { useFavoriteStore } from '../../store/favoriteStore';
 import type { TaskGroup } from '../../types';
 import './ChatDetailPage.css';
 
@@ -20,7 +23,9 @@ export default function ChatDetailPage() {
   const [verticalOffset, setVerticalOffset] = useState(0);
   const [downloaded, setDownloaded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [imgFavPicker, setImgFavPicker] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const isImgFavorited = useFavoriteStore((s) => s.isFavorited);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const swipeDir = useRef<'h' | 'v' | null>(null);
@@ -222,10 +227,11 @@ export default function ChatDetailPage() {
         {task.messages.map((msg) => (
           <div key={msg.id} className="chat-bubble assistant-bubble">
             {msg.kind === 'image' ? (
-              <img
+              <ImageThumbnail
                 src={msg.imagePath}
-                alt={msg.filename ?? 'result'}
-                className="bubble-image"
+                filename={msg.filename ?? 'result'}
+                favorited={isImgFavorited(msg.id)}
+                onFavorite={() => setImgFavPicker(msg.id)}
                 onClick={() => { const idx = imageMessages.findIndex((m) => m.id === msg.id); setViewerIndex(idx >= 0 ? idx : 0); setDownloaded(false); }}
               />
             ) : (
@@ -310,6 +316,14 @@ export default function ChatDetailPage() {
       )}
 
       {toast && <div className="image-viewer-toast">{toast}</div>}
+
+      {imgFavPicker && (
+        <FavoriteFolderPicker
+          type="image"
+          targetId={imgFavPicker}
+          onClose={() => setImgFavPicker(null)}
+        />
+      )}
     </div>
   );
 }
