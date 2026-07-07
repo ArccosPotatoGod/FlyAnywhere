@@ -5,14 +5,13 @@ import { useFavoriteStore } from '../../store/favoriteStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { useSessionStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
-import Sidebar from '../sidebar/Sidebar';
 import './FavoritePage.css';
 
 type Tab = 'conversation' | 'image';
 
 export default function FavoritePage() {
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
   const [tab, setTab] = useState<Tab>('conversation');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -128,12 +127,6 @@ export default function FavoritePage() {
         </div>
       )}
 
-      {sidebarOpen && (
-        <>
-          <div className="overlay" onClick={() => setSidebarOpen(false)} />
-          <Sidebar onClose={() => setSidebarOpen(false)} tab={tab} onTabChange={setTab} />
-        </>
-      )}
     </div>
   );
 }

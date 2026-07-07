@@ -7,7 +7,6 @@ import { parseFillableComponents } from '../../services/comfyui';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
 import type { WorkflowInfo, ComponentInfo, TaskGroup } from '../../types';
 import { v4 as uuid } from 'uuid';
-import Sidebar from '../sidebar/Sidebar';
 import WorkflowSelector from '../workflow_selector/WorkflowSelector';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
@@ -29,8 +28,8 @@ export default function ConversationPage() {
   const addTask = useTaskStore((s) => s.addTask);
   const updateTask = useTaskStore((s) => s.updateTask);
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [workflowSheetOpen, setWorkflowSheetOpen] = useState(false);
+  const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
   const [promptText, setPromptText] = useState('');
   const [selectedComponent, setSelectedComponent] = useState<ComponentInfo | null>(null);
   const [components, setComponents] = useState<ComponentInfo[]>([]);
@@ -325,14 +324,6 @@ export default function ConversationPage() {
               ))
             )}
           </div>
-        </>
-      )}
-
-      {/* Sidebar */}
-      {sidebarOpen && (
-        <>
-          <div className="overlay" onClick={() => setSidebarOpen(false)} />
-          <Sidebar onClose={() => setSidebarOpen(false)} />
         </>
       )}
 

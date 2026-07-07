@@ -11,6 +11,7 @@ interface SessionState {
   config: AppConfig;
   workflows: Record<string, Record<string, unknown>>;
   selectedComponents: Record<string, { id: string; title: string; type: string; widgetValues: unknown[] }>;
+  sidebarOpen: boolean;
 
   createSession: (workflowId: string, workflowName: string, rawJson?: Record<string, unknown>) => Session;
   deleteSession: (id: string) => void;
@@ -23,6 +24,7 @@ interface SessionState {
   getSelectedComponentId: (sessionId: string) => string | null;
   updateConfig: (partial: Partial<AppConfig>) => void;
   clearCache: () => void;
+  setSidebarOpen: (open: boolean) => void;
 }
 
 const SESSIONS_KEY = 'fly-anytime-sessions';
@@ -114,9 +116,16 @@ export const useSessionStore = create<SessionState>()(
         set({ sessions: [], currentSessionId: null, workflows: {}, selectedComponents: {} });
         useTaskStore.getState().clearAll();
       },
+
+      sidebarOpen: false,
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
     }),
     {
       name: SESSIONS_KEY,
+      partialize: (state) => {
+        const { sidebarOpen, ...rest } = state;
+        return rest;
+      },
       merge: (persisted, current) => {
         const p = persisted as Partial<SessionState>;
         return {

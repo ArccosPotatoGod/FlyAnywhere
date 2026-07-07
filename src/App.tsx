@@ -5,8 +5,10 @@ import ConversationPage from './features/conversation/ConversationPage';
 import ChatDetailPage from './features/chat_detail/ChatDetailPage';
 import SettingsPage from './features/settings/SettingsPage';
 import FavoritePage from './features/favorites/FavoritePage';
+import Sidebar from './features/sidebar/Sidebar';
 import TaskPoller from './services/TaskPoller';
 import BottomNav from './components/BottomNav';
+import { useSessionStore } from './store/sessionStore';
 import { useThemeStore, applyThemeToDOM } from './store/themeStore';
 
 function BackButtonHandler() {
@@ -59,12 +61,21 @@ function BackButtonHandler() {
 }
 
 function MainLayout() {
+  const sidebarOpen = useSessionStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={{ flex: 1, overflow: 'hidden' }}>
         <Outlet />
       </div>
       <BottomNav />
+      {sidebarOpen && (
+        <>
+          <div className="overlay" onClick={() => setSidebarOpen(false)} />
+          <Sidebar onClose={() => setSidebarOpen(false)} />
+        </>
+      )}
     </div>
   );
 }
