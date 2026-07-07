@@ -55,11 +55,6 @@ export default function ConversationPage() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // Expose overlay state for back-button handling
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent('overlays', { detail: { sidebarOpen, workflowSheetOpen, componentPickerOpen } }));
-  }, [sidebarOpen, workflowSheetOpen, componentPickerOpen]);
-
   // Listen for global toast events (e.g. from back-button handler)
   useEffect(() => {
     const handler = (e: Event) => {
@@ -89,7 +84,7 @@ export default function ConversationPage() {
       setComponents([]);
       setSelectedComponent(null);
     }
-  }, [currentSessionId]);
+  }, [currentSessionId, config.componentBlacklist, config.componentWhitelist]);
 
   // Create new session with workflow
   const handleCreateSession = async () => {
@@ -138,6 +133,13 @@ export default function ConversationPage() {
     const promptId = await submitPromptToComfyUI(currentSession.id, promptText.trim(), groupId);
     if (promptId) {
       useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId });
+    } else {
+      // Submission failed — task is already marked failed by submitPromptToComfyUI
+      // Only clear status if it wasn't explicitly set to failed
+      const t = findGroup(useTaskStore.getState().tasks, groupId);
+      if (t && t.status === 'queued') {
+        useTaskStore.getState().updateTask(groupId, { status: 'failed', messages: [...t.messages, { id: uuid(), kind: 'text' as const, text: '提交失败', timestamp: Date.now() }] });
+      }
     }
   };
 

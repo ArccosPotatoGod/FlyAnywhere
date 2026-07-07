@@ -1,5 +1,7 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { ThemeConfig } from '../types';
+import { registerStorageKey } from './storage';
 
 const defaultLight: ThemeConfig = {
   name: 'Default Light',
@@ -35,33 +37,40 @@ interface ThemeState {
   importJSON: (json: string) => void;
 }
 
-export const useThemeStore = create<ThemeState>((set, get) => ({
-  config: defaultLight,
+const THEME_KEY = 'fly-anytime-theme';
+registerStorageKey(THEME_KEY);
 
-  setTheme: (config) => {
-    set({ config });
-    applyThemeToDOM(config);
-  },
+export const useThemeStore = create<ThemeState>()(
+  persist(
+    (set, get) => ({
+      config: defaultLight,
 
-  applyPreset: (name) => {
-    // Currently only light/dark; extendable with more presets
-    const config: ThemeConfig = name === 'dark'
-      ? { ...defaultLight, name: 'Default Dark', themeMode: 'dark', primaryColor: '#6DB3F8' }
-      : defaultLight;
-    set({ config });
-    applyThemeToDOM(config);
-  },
+      setTheme: (config) => {
+        set({ config });
+        applyThemeToDOM(config);
+      },
 
-  exportJSON: () => JSON.stringify(get().config, null, 2),
+      applyPreset: (name) => {
+        const config: ThemeConfig = name === 'dark'
+          ? { ...defaultLight, name: 'Default Dark', themeMode: 'dark', primaryColor: '#6DB3F8' }
+          : defaultLight;
+        set({ config });
+        applyThemeToDOM(config);
+      },
 
-  importJSON: (json) => {
-    const config = JSON.parse(json) as ThemeConfig;
-    set({ config });
-    applyThemeToDOM(config);
-  },
-}));
+      exportJSON: () => JSON.stringify(get().config, null, 2),
 
-function applyThemeToDOM(config: ThemeConfig) {
+      importJSON: (json) => {
+        const config = JSON.parse(json) as ThemeConfig;
+        set({ config });
+        applyThemeToDOM(config);
+      },
+    }),
+    { name: THEME_KEY }
+  )
+);
+
+export function applyThemeToDOM(config: ThemeConfig) {
   const root = document.documentElement;
   root.setAttribute('data-theme', config.themeMode);
   root.style.setProperty('--primary', config.primaryColor);

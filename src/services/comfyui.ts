@@ -188,7 +188,7 @@ export function buildPrompt(
 
     const currentSeed = typeof inputs.seed === 'number' ? inputs.seed : 0;
     // prefer lastSeed if available (tracks what we actually sent), fallback to workflow value
-    const base = (lastSeed !== undefined && lastSeed !== 0) ? lastSeed : currentSeed;
+    const base = (lastSeed !== undefined) ? lastSeed : currentSeed;
 
     switch (seedBehavior) {
       case 'fixed':

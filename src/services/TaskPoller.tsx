@@ -16,16 +16,7 @@ export default function TaskPoller() {
       const head = store.queue[0];
       cycle++;
 
-      if (!head) {
-        for (const sessionTasks of Object.values(store.tasks)) {
-          for (const t of sessionTasks) {
-            if (t.status !== 'success' && t.status !== 'timeout' && t.status !== 'failed') {
-              useTaskStore.getState().updateTask(t.id, { status: 'success', completedAt: Date.now() });
-            }
-          }
-        }
-        return;
-      }
+      if (!head) return;
 
       try {
         const now = Date.now();

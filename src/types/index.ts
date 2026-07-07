@@ -38,6 +38,28 @@ export interface QueueEntry {
   groupId: string;
 }
 
+// ===== Favorites =====
+
+export interface FavoriteFolder {
+  id: string;
+  name: string;
+  type: 'conversation' | 'image';
+  isDefault: boolean;
+  createdAt: number;
+}
+
+export interface FavoriteEntry {
+  id: string;
+  folderId: string;
+  targetId: string; // TaskGroup.id or ChatMessage.id
+  createdAt: number;
+}
+
+export interface FavoriteCounter {
+  conversation: number;
+  image: number;
+}
+
 // ===== ComfyUI Types =====
 export interface WorkflowInfo {
   id: string;

@@ -133,6 +133,7 @@ export const useSessionStore = create<SessionState>()(
             ...p.config,
             componentBlacklist: Array.isArray(p.config?.componentBlacklist) ? p.config!.componentBlacklist! : [],
             componentWhitelist: Array.isArray(p.config?.componentWhitelist) ? p.config!.componentWhitelist! : [],
+            seedBlacklist: Array.isArray(p.config?.seedBlacklist) ? p.config!.seedBlacklist! : [],
           },
         };
       },

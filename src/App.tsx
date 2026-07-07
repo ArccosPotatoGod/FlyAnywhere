@@ -5,7 +5,7 @@ import ConversationPage from './features/conversation/ConversationPage';
 import ChatDetailPage from './features/chat_detail/ChatDetailPage';
 import SettingsPage from './features/settings/SettingsPage';
 import TaskPoller from './services/TaskPoller';
-import { useThemeStore } from './store/themeStore';
+import { useThemeStore, applyThemeToDOM } from './store/themeStore';
 
 function BackButtonHandler() {
   const navigate = useNavigate();
@@ -58,10 +58,15 @@ function BackButtonHandler() {
 }
 
 export default function AppRoot() {
-  const themeMode = useThemeStore((s) => s.config.themeMode);
+  const themeConfig = useThemeStore((s) => s.config);
+
+  // Apply theme on mount
+  useEffect(() => {
+    applyThemeToDOM(themeConfig);
+  }, []);
 
   return (
-    <div data-theme={themeMode} style={{ height: '100vh' }}>
+    <div data-theme={themeConfig.themeMode} style={{ height: '100vh' }}>
       <HashRouter>
         <TaskPoller />
         <BackButtonHandler />
