@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Menu, ChevronUp, Star } from 'lucide-react';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import { useTaskStore } from '../../store/sessionStore';
@@ -7,20 +7,20 @@ import { useSessionStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
 import './FavoritePage.css';
 
-type Tab = 'conversation' | 'image';
-
 export default function FavoritePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
-  const [tab, setTab] = useState<Tab>('conversation');
+  const folderId = searchParams.get('folder') ?? '';
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  const folders = useFavoriteStore((s) => s.getFoldersByType(tab));
-  const entries = useFavoriteStore((s) => s.entries);
+  const folder = useFavoriteStore((s) => s.folders.find((f) => f.id === folderId));
+  const entries = useFavoriteStore((s) => s.entries[folderId] ?? []);
   const isFavorited = useFavoriteStore((s) => s.isFavorited);
   const tasks = useTaskStore((s) => s.tasks);
   const imageColumns = useSessionStore((s) => s.config.imageColumns ?? 2);
+  const tab = folder?.type ?? 'conversation';
 
   useEffect(() => {
     const saved = sessionStorage.getItem('favorites-scroll');
@@ -29,31 +29,42 @@ export default function FavoritePage() {
       bodyRef.current.scrollTop = parseInt(saved, 10);
     }
     sessionStorage.removeItem('favorites-from-back');
-  }, [tab]);
+  }, [folderId]);
 
-  const favConversations = folders.flatMap((f) => {
-    const fEntries = entries[f.id] ?? [];
-    return fEntries.map((e) => {
-      for (const st of Object.values(tasks)) {
-        const found = st.find((t) => t.id === e.targetId);
-        if (found) return found;
-      }
-      return null;
-    }).filter(Boolean);
-  });
+  // Favorited conversations from this folder
+  const favConversations = entries.map((e) => {
+    for (const st of Object.values(tasks)) {
+      const found = st.find((t) => t.id === e.targetId);
+      if (found) return found;
+    }
+    return null;
+  }).filter(Boolean);
 
-  const favImages = folders.flatMap((f) => {
-    const fEntries = entries[f.id] ?? [];
-    return fEntries.map((e) => {
-      for (const st of Object.values(tasks)) {
-        for (const t of st) {
-          const msg = t.messages.find((m) => m.id === e.targetId);
-          if (msg && msg.kind === 'image') return { ...msg, conversationTitle: t.promptText.slice(0, 20) };
-        }
+  // Favorited images from this folder
+  const favImages = entries.map((e) => {
+    for (const st of Object.values(tasks)) {
+      for (const t of st) {
+        const msg = t.messages.find((m) => m.id === e.targetId);
+        if (msg && msg.kind === 'image') return { ...msg, conversationTitle: t.promptText.slice(0, 20) };
       }
-      return null;
-    }).filter(Boolean) as { id: string; kind: 'image'; imagePath: string; filename: string; timestamp: number; conversationTitle: string }[];
-  });
+    }
+    return null;
+  }).filter(Boolean) as { id: string; kind: 'image'; imagePath: string; filename: string; timestamp: number; conversationTitle: string }[];
+
+  if (!folder) {
+    return (
+      <div className="favorites-page">
+        <header className="app-bar">
+          <button className="icon-btn" onClick={() => setSidebarOpen(true)}><Menu size={22} /></button>
+          <h1 className="app-title">收藏夹</h1>
+          <div style={{ width: 36 }} />
+        </header>
+        <div className="empty-state" style={{ flex: 1 }}>
+          <p style={{ color: 'var(--text-secondary)' }}>请从左边栏选择一个收藏夹</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="favorites-page">
@@ -61,7 +72,7 @@ export default function FavoritePage() {
         <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
           <Menu size={22} />
         </button>
-        <h1 className="app-title">收藏夹</h1>
+        <h1 className="app-title">{folder.name}</h1>
         <div style={{ width: 36 }} />
       </header>
 
@@ -126,7 +137,6 @@ export default function FavoritePage() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

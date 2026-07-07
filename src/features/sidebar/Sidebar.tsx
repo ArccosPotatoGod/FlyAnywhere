@@ -7,11 +7,9 @@ import './Sidebar.css';
 
 interface Props {
   onClose: () => void;
-  tab?: 'conversation' | 'image';
-  onTabChange?: (tab: 'conversation' | 'image') => void;
 }
 
-export default function Sidebar({ onClose, tab, onTabChange }: Props) {
+export default function Sidebar({ onClose }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const isFavoritesPage = location.pathname === '/favorites';
@@ -84,8 +82,8 @@ export default function Sidebar({ onClose, tab, onTabChange }: Props) {
           onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
           onCancel={() => setEditingId(null)}
           onDelete={(id) => deleteFolder(id)}
-          onAdd={() => { const f = createFolder('conversation'); if (onTabChange) onTabChange('conversation'); return f; }}
-          onFolderClick={() => { onClose(); if (onTabChange) onTabChange('conversation'); navigate('/favorites'); }}
+          onAdd={() => { const f = createFolder('conversation'); return f; }}
+          onFolderClick={(folderId) => { onClose(); navigate(`/favorites?folder=${folderId}`); }}
         />
         <FolderListGroup
           title="图片收藏"
@@ -95,8 +93,8 @@ export default function Sidebar({ onClose, tab, onTabChange }: Props) {
           onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
           onCancel={() => setEditingId(null)}
           onDelete={(id) => deleteFolder(id)}
-          onAdd={() => { const f = createFolder('image'); if (onTabChange) onTabChange('image'); return f; }}
-          onFolderClick={() => { onClose(); if (onTabChange) onTabChange('image'); navigate('/favorites'); }}
+          onAdd={() => { const f = createFolder('image'); return f; }}
+          onFolderClick={(folderId) => { onClose(); navigate(`/favorites?folder=${folderId}`); }}
         />
       </div>
       )}
@@ -117,7 +115,7 @@ function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, 
   folders: { id: string; name: string; isDefault: boolean }[];
   editingId: string | null; editName: string;
   onEdit: (id: string, name: string) => void; onSave: () => void; onCancel: () => void;
-  onDelete: (id: string) => void; onAdd: () => { id: string; name: string } | null; onFolderClick: () => void;
+  onDelete: (id: string) => void; onAdd: () => { id: string; name: string } | null; onFolderClick: (folderId: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -149,7 +147,7 @@ function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, 
         <div className="sidebar-list sidebar-list-sm" ref={listRef}>
           {folders.map((f) => (
             <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
-              onEdit={onEdit} onSave={onSave} onCancel={onCancel} onDelete={onDelete} onClick={onFolderClick}
+              onEdit={onEdit} onSave={onSave} onCancel={onCancel} onDelete={onDelete} onClick={() => onFolderClick(f.id)}
             />
           ))}
         </div>
