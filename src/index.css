@@ -85,6 +85,27 @@ body {
   border-radius: 2px;
 }
 
+/* Top Tabs */
+.top-tabs {
+  display: flex; justify-content: center; gap: 24px;
+  flex: 1;
+}
+.top-tab {
+  border: none; background: none; color: var(--text-secondary);
+  cursor: pointer; padding: 6px 0; font-size: 15px; font-family: inherit;
+  -webkit-tap-highlight-color: transparent; outline: none;
+  transition: color 0.25s ease; position: relative;
+}
+.top-tab::after {
+  content: ''; position: absolute; bottom: -2px; left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 28px; height: 2px; border-radius: 1px;
+  background: var(--primary);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.top-tab.active { color: var(--primary); font-weight: 600; }
+.top-tab.active::after { transform: translateX(-50%) scaleX(1); }
+
 /* Bottom Nav */
 .bottom-nav {
   display: flex; justify-content: center; position: relative;

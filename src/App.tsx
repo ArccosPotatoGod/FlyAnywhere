@@ -7,7 +7,6 @@ import SettingsPage from './features/settings/SettingsPage';
 import FavoritePage from './features/favorites/FavoritePage';
 import Sidebar from './features/sidebar/Sidebar';
 import TaskPoller from './services/TaskPoller';
-import BottomNav from './components/BottomNav';
 import { useSessionStore } from './store/sessionStore';
 import { useThemeStore, applyThemeToDOM } from './store/themeStore';
 
@@ -69,7 +68,6 @@ function MainLayout() {
       <div style={{ flex: 1, overflow: 'hidden' }}>
         <Outlet />
       </div>
-      <BottomNav />
       {sidebarOpen && (
         <>
           <div className="overlay" onClick={() => setSidebarOpen(false)} />

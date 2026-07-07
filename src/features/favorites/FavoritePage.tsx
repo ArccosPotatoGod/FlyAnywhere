@@ -5,6 +5,7 @@ import { useFavoriteStore } from '../../store/favoriteStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { useSessionStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
+import TopTabs from '../../components/TopTabs';
 import './FavoritePage.css';
 
 export default function FavoritePage() {
@@ -72,7 +73,7 @@ export default function FavoritePage() {
         <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
           <Menu size={22} />
         </button>
-        <h1 className="app-title">{folder.name}</h1>
+        <TopTabs />
         <div style={{ width: 36 }} />
       </header>
 

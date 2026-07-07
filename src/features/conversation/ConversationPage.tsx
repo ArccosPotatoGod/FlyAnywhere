@@ -10,6 +10,7 @@ import { v4 as uuid } from 'uuid';
 import WorkflowSelector from '../workflow_selector/WorkflowSelector';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
+import TopTabs from '../../components/TopTabs';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
@@ -153,9 +154,7 @@ export default function ConversationPage() {
         <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
           <Menu size={22} />
         </button>
-        <h1 className="app-title">
-          {currentSession?.displayName ?? 'Fly Anytime'}
-        </h1>
+        <TopTabs />
         <button className="icon-btn" onClick={handleCreateSession}>
           <Plus size={22} />
         </button>
