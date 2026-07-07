@@ -21,6 +21,7 @@ export default function FavoritePage() {
   const entries = useFavoriteStore((s) => s.entries);
   const isFavorited = useFavoriteStore((s) => s.isFavorited);
   const tasks = useTaskStore((s) => s.tasks);
+  const imageColumns = useSessionStore((s) => s.config.imageColumns ?? 2);
 
   // Restore scroll position
   useEffect(() => {
@@ -120,7 +121,7 @@ export default function FavoritePage() {
         ) : favImages.length === 0 ? (
           <div className="empty-state"><p style={{ color: 'var(--text-secondary)' }}>暂无收藏的图片</p></div>
         ) : (
-          <div className="image-grid">
+          <div className="image-grid" style={{ gridTemplateColumns: `repeat(${imageColumns}, 1fr)` }}>
             {favImages.map((img: any) => (
               <div key={img.id} className="image-thumb" style={{ position: 'relative' }}>
                 <img

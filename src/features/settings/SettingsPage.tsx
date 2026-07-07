@@ -113,6 +113,17 @@ export default function SettingsPage() {
               ))}
             </select>
           </label>
+          <label>
+            图片列数
+            <select
+              value={config.imageColumns ?? 2}
+              onChange={(e) => updateConfig({ imageColumns: Number(e.target.value) })}
+            >
+              {[2, 3, 4].map((v) => (
+                <option key={v} value={v}>{v} 列</option>
+              ))}
+            </select>
+          </label>
           <div className="filter-section">
             <label>组件黑名单（匹配任一即排除）</label>
             <RegexList

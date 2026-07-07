@@ -134,6 +134,7 @@ export const useSessionStore = create<SessionState>()(
             componentBlacklist: Array.isArray(p.config?.componentBlacklist) ? p.config!.componentBlacklist! : [],
             componentWhitelist: Array.isArray(p.config?.componentWhitelist) ? p.config!.componentWhitelist! : [],
             seedBlacklist: Array.isArray(p.config?.seedBlacklist) ? p.config!.seedBlacklist! : [],
+            imageColumns: typeof p.config?.imageColumns === 'number' ? p.config!.imageColumns! : 2,
           },
         };
       },

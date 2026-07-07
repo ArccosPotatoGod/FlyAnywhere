@@ -84,6 +84,7 @@ export interface AppConfig {
   componentBlacklist: string[];
   componentWhitelist: string[];
   seedBlacklist: string[];
+  imageColumns: number;
 }
 
 export const defaultConfig: AppConfig = {
@@ -93,6 +94,7 @@ export const defaultConfig: AppConfig = {
   componentBlacklist: [],
   componentWhitelist: [],
   seedBlacklist: [],
+  imageColumns: 2,
 };
 
 // ===== Theme =====
