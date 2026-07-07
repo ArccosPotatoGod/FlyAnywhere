@@ -188,7 +188,7 @@ export function buildPrompt(
     }
   }
 
-  // 2. Manipulate KSampler seed
+  // 2. Manipulate KSampler seed — use lastSeed as base so increment/decrement work
   let newSeed = lastSeed ?? 0;
   for (const [nodeId, nodeData] of Object.entries(wf)) {
     const n = nodeData as Record<string, unknown>;
@@ -197,16 +197,18 @@ export function buildPrompt(
     if (inputs.seed === undefined) continue;
 
     const currentSeed = typeof inputs.seed === 'number' ? inputs.seed : 0;
+    // prefer lastSeed if available (tracks what we actually sent), fallback to workflow value
+    const base = (lastSeed !== undefined && lastSeed !== 0) ? lastSeed : currentSeed;
 
     switch (seedBehavior) {
       case 'fixed':
-        newSeed = currentSeed;
+        newSeed = base;
         break;
       case 'increment':
-        newSeed = currentSeed + 1;
+        newSeed = base + 1;
         break;
       case 'decrement':
-        newSeed = Math.max(0, currentSeed - 1);
+        newSeed = Math.max(0, base - 1);
         break;
       case 'random':
       default:
