@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Settings, Trash2, Plus, Edit2, Check, X, ChevronDown } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useFavoriteStore } from '../../store/favoriteStore';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import './Sidebar.css';
 
 interface Props {
@@ -20,6 +21,7 @@ export default function Sidebar({ onClose }: Props) {
   const deleteFolder = useFavoriteStore((s) => s.deleteFolder);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
 
   const handleSelect = (id: string) => {
     setCurrentSession(id);
@@ -27,8 +29,18 @@ export default function Sidebar({ onClose }: Props) {
   };
 
   const handleDelete = (id: string, name: string) => {
-    if (confirm(`确定删除会话 "${name}" 及其所有对话记录？`)) {
-      deleteSession(id);
+    setDeleteConfirm({ id, name });
+  };
+  const confirmDelete = () => {
+    if (deleteConfirm) {
+      // Try folder delete first, then session delete
+      const folder = favFolders.find((f) => f.id === deleteConfirm.id);
+      if (folder) {
+        deleteFolder(deleteConfirm.id);
+      } else {
+        deleteSession(deleteConfirm.id);
+      }
+      setDeleteConfirm(null);
     }
   };
 
@@ -81,7 +93,7 @@ export default function Sidebar({ onClose }: Props) {
           onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
           onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
           onCancel={() => setEditingId(null)}
-          onDelete={(id) => deleteFolder(id)}
+          onDelete={(id, name) => setDeleteConfirm({ id, name })}
           onAdd={() => { const f = createFolder('conversation'); return f; }}
           onFolderClick={(folderId) => { onClose(); navigate(`/favorites?folder=${folderId}`); }}
         />
@@ -92,7 +104,7 @@ export default function Sidebar({ onClose }: Props) {
           onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
           onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
           onCancel={() => setEditingId(null)}
-          onDelete={(id) => deleteFolder(id)}
+          onDelete={(id, name) => setDeleteConfirm({ id, name })}
           onAdd={() => { const f = createFolder('image'); return f; }}
           onFolderClick={(folderId) => { onClose(); navigate(`/favorites?folder=${folderId}`); }}
         />
@@ -105,6 +117,14 @@ export default function Sidebar({ onClose }: Props) {
           <span>设置</span>
         </button>
       </div>
+
+      {deleteConfirm && (
+        <ConfirmDialog
+          message={`确定删除"${deleteConfirm.name}"？\n此操作不可撤销。`}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteConfirm(null)}
+        />
+      )}
     </aside>
   );
 }
@@ -115,7 +135,7 @@ function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, 
   folders: { id: string; name: string; isDefault: boolean }[];
   editingId: string | null; editName: string;
   onEdit: (id: string, name: string) => void; onSave: () => void; onCancel: () => void;
-  onDelete: (id: string) => void; onAdd: () => { id: string; name: string } | null; onFolderClick: (folderId: string) => void;
+  onDelete: (id: string, name: string) => void; onAdd: () => { id: string; name: string } | null; onFolderClick: (folderId: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -163,7 +183,7 @@ function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCanc
   onEdit: (id: string, name: string) => void;
   onSave: () => void;
   onCancel: () => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string, name: string) => void;
   onClick: () => void;
 }) {
   const isEditing = editingId === folder.id;
@@ -188,7 +208,7 @@ function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCanc
     <div
       className="sidebar-item"
       onClick={onClick}
-      onContextMenu={(e) => { e.preventDefault(); if (!folder.isDefault && confirm(`确定删除收藏夹"${folder.name}"？其中的收藏内容也会被移除。`)) onDelete(folder.id); }}
+      onContextMenu={(e) => { e.preventDefault(); if (!folder.isDefault) onDelete(folder.id, folder.name); }}
     >
       <span className="sidebar-item-name">{folder.name}</span>
       {folder.isDefault && <span className="sidebar-default-tag">默认</span>}
