@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { HashRouter, Routes, Route, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { App } from '@capacitor/app';
 import ConversationPage from './features/conversation/ConversationPage';

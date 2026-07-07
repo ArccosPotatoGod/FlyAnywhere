@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Upload, FileJson, Wrench } from 'lucide-react';
 import { fetchWorkflows, fetchWorkflowContent } from '../../services/comfyui';
 import type { WorkflowInfo } from '../../types';

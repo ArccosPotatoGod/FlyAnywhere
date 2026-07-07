@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Plus, ArrowUp, ChevronUp, Sparkles, Shuffle, Star } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
@@ -49,7 +49,6 @@ export default function ConversationPage() {
 
   const currentSession = sessions.find((s) => s.id === currentSessionId) ?? null;
   const setSeedBehavior = useSessionStore((s) => s.setSeedBehavior);
-  const updateLastSeed = useSessionStore((s) => s.updateLastSeed);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Show toast
@@ -136,13 +135,6 @@ export default function ConversationPage() {
     const promptId = await submitPromptToComfyUI(currentSession.id, promptText.trim(), groupId);
     if (promptId) {
       useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId });
-    } else {
-      // Submission failed — task is already marked failed by submitPromptToComfyUI
-      // Only clear status if it wasn't explicitly set to failed
-      const t = findGroup(useTaskStore.getState().tasks, groupId);
-      if (t && t.status === 'queued') {
-        useTaskStore.getState().updateTask(groupId, { status: 'failed', messages: [...t.messages, { id: uuid(), kind: 'text' as const, text: '提交失败', timestamp: Date.now() }] });
-      }
     }
   };
 

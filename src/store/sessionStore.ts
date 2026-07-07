@@ -68,6 +68,7 @@ export const useSessionStore = create<SessionState>()(
           };
         });
         useTaskStore.getState().deleteTasksBySession(id);
+        useFavoriteStore.getState().removeEntriesForConversation(id);
       },
 
       renameSession: (id, name) => {
@@ -200,7 +201,12 @@ export const useTaskStore = create<TaskState>()(
         set((s) => {
           const newTasks = { ...s.tasks };
           delete newTasks[sessionId];
-          return { tasks: newTasks };
+          // Also clean queue of orphaned entries
+          const deletedIds = new Set((s.tasks[sessionId] ?? []).map((t) => t.id));
+          return {
+            tasks: newTasks,
+            queue: s.queue.filter((e) => !deletedIds.has(e.groupId)),
+          };
         });
       },
 
@@ -239,7 +245,7 @@ export const useTaskStore = create<TaskState>()(
               for (const tid of old.uncompletedComfyuiTaskIds) {
                 globalQueue.push({ comfyuiTaskId: tid, groupId: old.id as string });
               }
-            } else if (old.comfyuiTaskId && !old.uncompletedComfyuiTaskIds) {
+            } else if (old.comfyuiTaskId && !old.uncompletedComfyuiTaskIds && (old.status === 'queued' || old.status === 'loading')) {
               // Legacy single task
               const wasRunning = old.status === 'queued' || old.status === 'loading';
               if (wasRunning) {
@@ -258,7 +264,7 @@ export const useTaskStore = create<TaskState>()(
                 }
               }
             }
-            const { uncompletedComfyuiTaskIds, ...rest } = old as Record<string, unknown>;
+            const { uncompletedComfyuiTaskIds, comfyuiTaskId, errorMessage, images, ...rest } = old as Record<string, unknown>;
             return { ...rest, messages: msgs } as TaskGroup;
           }) as TaskGroup[];
         }

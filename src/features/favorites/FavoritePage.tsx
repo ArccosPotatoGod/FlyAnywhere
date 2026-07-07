@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Menu, ChevronUp, Star } from 'lucide-react';
 import { useFavoriteStore } from '../../store/favoriteStore';

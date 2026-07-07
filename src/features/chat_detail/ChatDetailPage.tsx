@@ -29,6 +29,7 @@ export default function ChatDetailPage() {
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const swipeDir = useRef<'h' | 'v' | null>(null);
+  const didMove = useRef(false);
 
 
   const showToast = useCallback((msg: string) => {
@@ -136,6 +137,7 @@ export default function ChatDetailPage() {
     // Determine swipe direction on first significant move
     if (swipeDir.current === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
       swipeDir.current = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      didMove.current = true;
     }
 
     if (swipeDir.current === 'h') {
@@ -171,17 +173,21 @@ export default function ChatDetailPage() {
         setViewerIndex(null);
       }
       setVerticalOffset(0);
-    } else {
+    } else if (!didMove.current) {
       // Tap (no significant move) — close
       setViewerIndex(null);
     }
     swipeDir.current = null;
+    didMove.current = false;
   }, [viewerIndex, swipeOffset, verticalOffset, imageMessages.length]);
 
   const closeViewer = useCallback(() => {
-    setViewerIndex(null);
+    if (!didMove.current) {
+      setViewerIndex(null);
+    }
     setSwipeOffset(0);
     setVerticalOffset(0);
+    didMove.current = false;
   }, []);
 
   return (

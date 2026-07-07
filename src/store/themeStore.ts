@@ -61,9 +61,11 @@ export const useThemeStore = create<ThemeState>()(
       exportJSON: () => JSON.stringify(get().config, null, 2),
 
       importJSON: (json) => {
-        const config = JSON.parse(json) as ThemeConfig;
-        set({ config });
-        applyThemeToDOM(config);
+        try {
+          const config = JSON.parse(json) as ThemeConfig;
+          set({ config });
+          applyThemeToDOM(config);
+        } catch { /* invalid JSON, ignore */ }
       },
     }),
     { name: THEME_KEY }

@@ -1,4 +1,3 @@
-import React from 'react';
 import { X } from 'lucide-react';
 import { useFavoriteStore } from '../store/favoriteStore';
 
@@ -10,9 +9,9 @@ interface Props {
 
 export default function FavoriteFolderPicker({ type, targetId, onClose }: Props) {
   const folders = useFavoriteStore((s) => s.getFoldersByType(type));
+  const entries = useFavoriteStore((s) => s.entries);
   const addEntry = useFavoriteStore((s) => s.addEntry);
   const removeEntry = useFavoriteStore((s) => s.removeEntry);
-  const isFavorited = useFavoriteStore((s) => s.isFavorited(targetId));
 
   return (
     <>
@@ -24,7 +23,7 @@ export default function FavoriteFolderPicker({ type, targetId, onClose }: Props)
         </div>
         <div className="folder-picker-list">
           {folders.map((f) => {
-            const isInThis = useFavoriteStore.getState().entries[f.id]?.some((e) => e.targetId === targetId);
+            const isInThis = (entries[f.id] ?? []).some((e) => e.targetId === targetId);
             return (
               <div
                 key={f.id}

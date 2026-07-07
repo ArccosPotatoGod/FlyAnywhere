@@ -1,4 +1,4 @@
-import React from 'react';
+// (no React import needed)
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Home, Star } from 'lucide-react';
 

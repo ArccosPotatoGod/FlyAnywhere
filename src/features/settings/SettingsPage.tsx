@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Palette, Upload, Download, Trash2, Plus, X } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';

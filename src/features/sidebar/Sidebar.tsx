@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Settings, Trash2, Plus, Edit2, Check, X, ChevronDown } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
