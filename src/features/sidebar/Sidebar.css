@@ -46,6 +46,17 @@
   padding: 8px var(--spacing-md); font-size: 12px;
   color: var(--text-secondary); font-weight: 600;
 }
+.folder-list-group { border-bottom: 1px solid var(--divider); }
+.folder-list-header {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px var(--spacing-md); font-size: 12px;
+  color: var(--text-secondary); font-weight: 600; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.folder-list-arrow {
+  transition: transform 0.2s; flex-shrink: 0;
+}
+.folder-list-arrow.collapsed { transform: rotate(-90deg); }
 .sidebar-add-btn {
   width: 24px; height: 24px; border-radius: var(--radius-full);
   border: none; background: var(--surface); color: var(--text-secondary);

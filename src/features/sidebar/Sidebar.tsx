@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Settings, Trash2, Plus, Edit2, Check, X } from 'lucide-react';
+import { Settings, Trash2, Plus, Edit2, Check, X, ChevronDown } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import './Sidebar.css';
@@ -76,41 +76,28 @@ export default function Sidebar({ onClose, tab, onTabChange }: Props) {
       {/* Favorites (only on favorites page) */}
       {isFavoritesPage && (
       <div className="sidebar-section">
-        <div className="sidebar-section-header">
-          <span>对话收藏</span>
-          <button className="sidebar-add-btn" onClick={() => { createFolder('conversation'); if (onTabChange) onTabChange('conversation'); }}>
-            <Plus size={14} />
-          </button>
-        </div>
-        <div className="sidebar-list sidebar-list-sm">
-          {favFolders.filter((f) => f.type === 'conversation').map((f) => (
-            <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
-              onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
-              onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
-              onCancel={() => setEditingId(null)}
-              onDelete={(id) => deleteFolder(id)}
-              onClick={() => { onClose(); if (onTabChange) onTabChange('conversation'); navigate('/favorites'); }}
-            />
-          ))}
-        </div>
-
-        <div className="sidebar-section-header">
-          <span>图片收藏</span>
-          <button className="sidebar-add-btn" onClick={() => { createFolder('image'); if (onTabChange) onTabChange('image'); }}>
-            <Plus size={14} />
-          </button>
-        </div>
-        <div className="sidebar-list sidebar-list-sm">
-          {favFolders.filter((f) => f.type === 'image').map((f) => (
-            <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
-              onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
-              onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
-              onCancel={() => setEditingId(null)}
-              onDelete={(id) => deleteFolder(id)}
-              onClick={() => { onClose(); if (onTabChange) onTabChange('image'); navigate('/favorites'); }}
-            />
-          ))}
-        </div>
+        <FolderListGroup
+          title="对话收藏"
+          folders={favFolders.filter((f) => f.type === 'conversation')}
+          editingId={editingId} editName={editName}
+          onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
+          onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
+          onCancel={() => setEditingId(null)}
+          onDelete={(id) => deleteFolder(id)}
+          onAdd={() => { createFolder('conversation'); if (onTabChange) onTabChange('conversation'); }}
+          onFolderClick={() => { onClose(); if (onTabChange) onTabChange('conversation'); navigate('/favorites'); }}
+        />
+        <FolderListGroup
+          title="图片收藏"
+          folders={favFolders.filter((f) => f.type === 'image')}
+          editingId={editingId} editName={editName}
+          onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
+          onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
+          onCancel={() => setEditingId(null)}
+          onDelete={(id) => deleteFolder(id)}
+          onAdd={() => { createFolder('image'); if (onTabChange) onTabChange('image'); }}
+          onFolderClick={() => { onClose(); if (onTabChange) onTabChange('image'); navigate('/favorites'); }}
+        />
       </div>
       )}
 
@@ -121,6 +108,38 @@ export default function Sidebar({ onClose, tab, onTabChange }: Props) {
         </button>
       </div>
     </aside>
+  );
+}
+
+// Sub-component: collapsible folder list group
+function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, onCancel, onDelete, onAdd, onFolderClick }: {
+  title: string;
+  folders: { id: string; name: string; isDefault: boolean }[];
+  editingId: string | null; editName: string;
+  onEdit: (id: string, name: string) => void; onSave: () => void; onCancel: () => void;
+  onDelete: (id: string) => void; onAdd: () => void; onFolderClick: () => void;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+
+  return (
+    <div className="folder-list-group">
+      <div className="folder-list-header" onClick={() => setCollapsed(!collapsed)}>
+        <ChevronDown size={14} className={`folder-list-arrow ${collapsed ? 'collapsed' : ''}`} />
+        <span>{title}</span>
+        <button className="sidebar-add-btn" onClick={(e) => { e.stopPropagation(); onAdd(); }}>
+          <Plus size={14} />
+        </button>
+      </div>
+      {!collapsed && (
+        <div className="sidebar-list sidebar-list-sm">
+          {folders.map((f) => (
+            <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
+              onEdit={onEdit} onSave={onSave} onCancel={onCancel} onDelete={onDelete} onClick={onFolderClick}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
