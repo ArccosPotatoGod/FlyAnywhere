@@ -126,6 +126,12 @@ export default function SettingsPage() {
               onChange={(list) => updateConfig({ componentWhitelist: list })}
               placeholder="例如: CLIPText"
             />
+            <label style={{ marginTop: 12 }}>种子黑名单（class_type，精确匹配）</label>
+            <RegexList
+              items={config.seedBlacklist ?? []}
+              onChange={(list) => updateConfig({ seedBlacklist: list })}
+              placeholder="例如: CR Prompt Text"
+            />
           </div>
         </section>
 

@@ -65,6 +65,7 @@ export interface AppConfig {
   timeoutMinutes: number;
   componentBlacklist: string[];
   componentWhitelist: string[];
+  seedBlacklist: string[];
 }
 
 export const defaultConfig: AppConfig = {
@@ -73,6 +74,7 @@ export const defaultConfig: AppConfig = {
   timeoutMinutes: 10,
   componentBlacklist: [],
   componentWhitelist: [],
+  seedBlacklist: [],
 };
 
 // ===== Theme =====

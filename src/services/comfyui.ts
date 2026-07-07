@@ -175,6 +175,7 @@ export function buildPrompt(
   promptText: string,
   seedBehavior?: 'fixed' | 'random' | 'increment' | 'decrement',
   lastSeed?: number,
+  seedBlacklist?: string[],
 ): { workflow: Record<string, unknown>; newSeed: number } {
   const raw = (workflow.workflow ?? workflow) as Record<string, unknown>;
   const wf = JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
@@ -188,10 +189,12 @@ export function buildPrompt(
     }
   }
 
-  // 2. Replace seed on ALL nodes that have a seed input
+  // 2. Replace seed on ALL nodes that have a seed input (unless blacklisted)
   let newSeed = lastSeed ?? 0;
+  const blacklist = new Set(seedBlacklist ?? []);
   for (const [nodeId, nodeData] of Object.entries(wf)) {
     const n = nodeData as Record<string, unknown>;
+    if (blacklist.has(n.class_type as string)) continue;
     const inputs = n.inputs as Record<string, unknown>;
     if (inputs.seed === undefined) continue;
 

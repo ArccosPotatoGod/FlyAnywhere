@@ -24,9 +24,11 @@ export async function submitPromptToComfyUI(
       return null;
     }
     const compId = useSessionStore.getState().selectedComponents[session.id]?.id ?? '';
+    const { config } = useSessionStore.getState();
     const { workflow, newSeed } = buildPrompt(
       rawWorkflow, compId, promptText,
       session.seedBehavior ?? 'random', session.lastSeed ?? 0,
+      config.seedBlacklist ?? [],
     );
     console.log('[promptSubmit]', JSON.stringify({ workflow, seed: newSeed, promptText, componentId: compId }));
     useSessionStore.getState().updateLastSeed(session.id, newSeed);
