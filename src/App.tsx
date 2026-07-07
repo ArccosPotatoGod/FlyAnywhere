@@ -60,7 +60,7 @@ function BackButtonHandler() {
 
 function MainLayout() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={{ flex: 1, overflow: 'hidden' }}>
         <Outlet />
       </div>
@@ -77,7 +77,7 @@ export default function AppRoot() {
   }, []);
 
   return (
-    <div data-theme={themeConfig.themeMode} style={{ height: '100vh' }}>
+    <div data-theme={themeConfig.themeMode} style={{ height: '100%' }}>
       <HashRouter>
         <TaskPoller />
         <BackButtonHandler />
