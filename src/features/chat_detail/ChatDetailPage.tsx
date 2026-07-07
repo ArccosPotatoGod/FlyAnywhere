@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -16,6 +16,14 @@ export default function ChatDetailPage() {
   const [viewerFilename, setViewerFilename] = useState<string>('image.png');
   const [downloaded, setDownloaded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // Scroll to bottom on first render
+  React.useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -66,6 +74,12 @@ export default function ChatDetailPage() {
         status: 'queued',
       });
       showToast('已提交生成请求');
+      // Scroll to bottom after a brief delay (wait for loading bubble to render)
+      setTimeout(() => {
+        if (bodyRef.current) {
+          bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+        }
+      }, 100);
     }
   };
 
@@ -117,7 +131,7 @@ export default function ChatDetailPage() {
         <span className="chat-detail-title">{task.promptText.slice(0, 30)}</span>
       </header>
 
-      <main className="chat-detail-body">
+      <main className="chat-detail-body" ref={bodyRef}>
         <div className="chat-time">{time}</div>
 
         {/* User prompt bubble */}
