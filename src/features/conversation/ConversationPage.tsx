@@ -397,6 +397,11 @@ export default function ConversationPage() {
             </button>
           </div>
 
+          {currentSession && (
+            <div className="seed-display">
+              种子: {currentSession.lastSeed || '—'}
+            </div>
+          )}
         </footer>
       )}
 
