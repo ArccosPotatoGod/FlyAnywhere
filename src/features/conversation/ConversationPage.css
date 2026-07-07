@@ -17,8 +17,11 @@
   border: none; background: var(--surface); color: var(--text);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   transition: background var(--anim-fast);
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
 }
 .icon-btn:hover { background: var(--divider); }
+.icon-btn:active { background: var(--divider); }
 .conversation-body {
   flex: 1; overflow-y: auto; padding: var(--spacing-md);
 }
