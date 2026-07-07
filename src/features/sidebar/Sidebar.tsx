@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Settings, Trash2, Plus, Edit2, Check, X } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useFavoriteStore } from '../../store/favoriteStore';
@@ -7,13 +7,14 @@ import './Sidebar.css';
 
 interface Props {
   onClose: () => void;
-  favoritesMode?: boolean;
   tab?: 'conversation' | 'image';
   onTabChange?: (tab: 'conversation' | 'image') => void;
 }
 
-export default function Sidebar({ onClose, favoritesMode, tab, onTabChange }: Props) {
+export default function Sidebar({ onClose, tab, onTabChange }: Props) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isFavoritesPage = location.pathname === '/favorites';
   const { sessions, currentSessionId, setCurrentSession, deleteSession } = useSessionStore();
   const favFolders = useFavoriteStore((s) => s.folders);
   const createFolder = useFavoriteStore((s) => s.createFolder);
@@ -42,45 +43,38 @@ export default function Sidebar({ onClose, favoritesMode, tab, onTabChange }: Pr
     <aside className="sidebar">
       <div className="sidebar-header">
         <h2>Fly Anytime</h2>
-        <span className="sidebar-subtitle">会话列表</span>
+        <span className="sidebar-subtitle">{isFavoritesPage ? '收藏夹列表' : '会话列表'}</span>
       </div>
 
-      <div className="sidebar-list">
-        {sessions.length === 0 ? (
-          <div className="sidebar-empty">暂无会话</div>
-        ) : (
-          sessions.map((session) => (
-            <div
-              key={session.id}
-              className={`sidebar-item ${session.id === currentSessionId ? 'active' : ''}`}
-              onClick={() => handleSelect(session.id)}
-            >
-              <div className="sidebar-item-content">
-                <span className="sidebar-item-name">
-                  {session.displayName.slice(0, 30)}
-                </span>
-                <span className="sidebar-item-time">
-                  {new Date(session.updatedAt).toLocaleString('zh-CN', {
-                    month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
-                  })}
-                </span>
-              </div>
-              <button
-                className="sidebar-delete-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDelete(session.id, session.displayName);
-                }}
-                title="删除会话"
+      {/* Sessions (only on conversation page) */}
+      {!isFavoritesPage && (
+        <div className="sidebar-list">
+          {sessions.length === 0 ? (
+            <div className="sidebar-empty">暂无会话</div>
+          ) : (
+            sessions.map((session) => (
+              <div
+                key={session.id}
+                className={`sidebar-item ${session.id === currentSessionId ? 'active' : ''}`}
+                onClick={() => handleSelect(session.id)}
               >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))
-        )}
-      </div>
+                <div className="sidebar-item-content">
+                  <span className="sidebar-item-name">{session.displayName.slice(0, 30)}</span>
+                  <span className="sidebar-item-time">
+                    {new Date(session.updatedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                <button className="sidebar-delete-btn" onClick={(e) => { e.stopPropagation(); handleDelete(session.id, session.displayName); }} title="删除会话">
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
 
-      {/* Favorites section */}
+      {/* Favorites (only on favorites page) */}
+      {isFavoritesPage && (
       <div className="sidebar-section">
         <div className="sidebar-section-header">
           <span>对话收藏</span>
@@ -118,6 +112,7 @@ export default function Sidebar({ onClose, favoritesMode, tab, onTabChange }: Pr
           ))}
         </div>
       </div>
+      )}
 
       <div className="sidebar-footer">
         <button className="sidebar-settings-btn" onClick={handleSettings}>

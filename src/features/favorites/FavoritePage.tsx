@@ -23,7 +23,6 @@ export default function FavoritePage() {
   const tasks = useTaskStore((s) => s.tasks);
   const imageColumns = useSessionStore((s) => s.config.imageColumns ?? 2);
 
-  // Restore scroll position
   useEffect(() => {
     const saved = sessionStorage.getItem('favorites-scroll');
     const fromBack = sessionStorage.getItem('favorites-from-back');
@@ -33,7 +32,6 @@ export default function FavoritePage() {
     sessionStorage.removeItem('favorites-from-back');
   }, [tab]);
 
-  // Collect favorited conversations
   const favConversations = folders.flatMap((f) => {
     const fEntries = entries[f.id] ?? [];
     return fEntries.map((e) => {
@@ -45,7 +43,6 @@ export default function FavoritePage() {
     }).filter(Boolean);
   });
 
-  // Collect favorited images
   const favImages = folders.flatMap((f) => {
     const fEntries = entries[f.id] ?? [];
     return fEntries.map((e) => {
@@ -68,12 +65,6 @@ export default function FavoritePage() {
         <h1 className="app-title">收藏夹</h1>
         <div style={{ width: 36 }} />
       </header>
-
-      {/* Tab switcher */}
-      <div className="fav-tabs">
-        <button className={`fav-tab ${tab === 'conversation' ? 'active' : ''}`} onClick={() => setTab('conversation')}>对话收藏</button>
-        <button className={`fav-tab ${tab === 'image' ? 'active' : ''}`} onClick={() => setTab('image')}>图片收藏</button>
-      </div>
 
       <main
         className="fav-body"
@@ -99,13 +90,7 @@ export default function FavoritePage() {
                     navigate(`/chat/${task.id}`);
                   }}
                 >
-                  <button
-                    className="task-fav-star"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      useFavoriteStore.getState().removeEntry(task.id);
-                    }}
-                  >
+                  <button className="task-fav-star" onClick={(e) => { e.stopPropagation(); useFavoriteStore.getState().removeEntry(task.id); }}>
                     <Star size={16} fill="#f5a623" color="#f5a623" />
                   </button>
                   <StatusIcon status={task.status} />
@@ -124,19 +109,8 @@ export default function FavoritePage() {
           <div className="image-grid" style={{ gridTemplateColumns: `repeat(${imageColumns}, 1fr)` }}>
             {favImages.map((img: any) => (
               <div key={img.id} className="image-thumb" style={{ position: 'relative' }}>
-                <img
-                  src={img.imagePath}
-                  alt={img.filename}
-                  className="image-thumb-img"
-                  onClick={() => setViewerIndex(favImages.indexOf(img))}
-                />
-                <button
-                  className={`image-thumb-star ${isFavorited(img.id) ? 'favorited' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    useFavoriteStore.getState().removeEntry(img.id);
-                  }}
-                >
+                <img src={img.imagePath} alt={img.filename} className="image-thumb-img" onClick={() => setViewerIndex(favImages.indexOf(img))} />
+                <button className="image-thumb-star favorited" onClick={(e) => { e.stopPropagation(); useFavoriteStore.getState().removeEntry(img.id); }}>
                   <Star size={16} fill="#f5a623" color="#f5a623" />
                 </button>
               </div>
@@ -145,11 +119,10 @@ export default function FavoritePage() {
         )}
       </main>
 
-      {/* Image viewer */}
       {viewerIndex !== null && (
         <div className="image-viewer-overlay" onClick={() => setViewerIndex(null)}>
           <img src={favImages[viewerIndex]?.imagePath} alt="preview" className="image-viewer-img" />
-          <div className="image-viewer-counter" style={{ position: 'fixed', top: 40, left: '50%', transform: 'translateX(-50%)', color: '#fff', zIndex: 201, fontSize: 14 }}>
+          <div style={{ position: 'fixed', top: 40, left: '50%', transform: 'translateX(-50%)', color: '#fff', zIndex: 201, fontSize: 14 }}>
             {viewerIndex + 1} / {favImages.length}
           </div>
         </div>
@@ -158,7 +131,7 @@ export default function FavoritePage() {
       {sidebarOpen && (
         <>
           <div className="overlay" onClick={() => setSidebarOpen(false)} />
-          <Sidebar onClose={() => setSidebarOpen(false)} favoritesMode tab={tab} onTabChange={setTab} />
+          <Sidebar onClose={() => setSidebarOpen(false)} tab={tab} onTabChange={setTab} />
         </>
       )}
     </div>
