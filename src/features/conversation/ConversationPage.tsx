@@ -62,10 +62,12 @@ export default function ConversationPage() {
     const headId = queue[0];
     try {
       const queueState = await fetchQueueState();
-      const runningIds = new Set<string>();
-      for (const batch of queueState.queue_running) {
-        for (const item of batch) {
-          if (item.prompt_id) runningIds.add(item.prompt_id);
+      const activeIds = new Set<string>();
+      for (const list of [queueState.queue_running, queueState.queue_pending]) {
+        for (const batch of list) {
+          for (const item of batch) {
+            if (item.prompt_id) activeIds.add(item.prompt_id);
+          }
         }
       }
 
@@ -88,7 +90,7 @@ export default function ConversationPage() {
         return;
       }
 
-      if (runningIds.has(headId)) {
+      if (activeIds.has(headId)) {
         if (task.status !== 'loading') {
           useTaskStore.getState().updateTask(task.id, { status: 'loading' });
         }
@@ -146,11 +148,13 @@ export default function ConversationPage() {
       try {
         const queueState = await fetchQueueState();
 
-        // Collect all running prompt IDs
-        const runningIds = new Set<string>();
-        for (const batch of queueState.queue_running) {
-          for (const item of batch) {
-            if (item.prompt_id) runningIds.add(item.prompt_id);
+        // Collect all in-queue prompt IDs (running + pending)
+        const activeIds = new Set<string>();
+        for (const list of [queueState.queue_running, queueState.queue_pending]) {
+          for (const batch of list) {
+            for (const item of batch) {
+              if (item.prompt_id) activeIds.add(item.prompt_id);
+            }
           }
         }
 
@@ -163,7 +167,6 @@ export default function ConversationPage() {
           for (const t of sessionTasks) {
             const queue = t.uncompletedComfyuiTaskIds;
             if (!queue || queue.length === 0) {
-              // Queue empty → done
               if (t.status !== 'success') {
                 useTaskStore.getState().updateTask(t.id, { status: 'success', completedAt: t.completedAt ?? now });
               }
@@ -172,7 +175,7 @@ export default function ConversationPage() {
 
             const headId = queue[0];
 
-            // Check /history for the head task
+            // Always check /history first — task may have completed
             const images = await fetchHistoryImages(headId);
             if (images.length > 0) {
               const newMsgs = [...t.messages, ...images.map((img) => ({
@@ -180,7 +183,7 @@ export default function ConversationPage() {
                 imagePath: getImageUrl(img.filename, img.subfolder, img.type),
                 filename: img.filename, timestamp: now,
               }))];
-              const newQueue = queue.slice(1); // pop head
+              const newQueue = queue.slice(1);
               useTaskStore.getState().updateTask(t.id, {
                 messages: newMsgs,
                 uncompletedComfyuiTaskIds: newQueue,
@@ -190,11 +193,14 @@ export default function ConversationPage() {
               continue;
             }
 
-            // Head task not completed yet — update status
-            if (runningIds.has(headId)) {
+            // Task not completed — check if it's still in ComfyUI's queue
+            if (activeIds.has(headId)) {
               if (t.status !== 'loading') {
                 useTaskStore.getState().updateTask(t.id, { status: 'loading' });
               }
+            } else {
+              // Not in /history AND not in /queue — may have failed silently
+              // Give it some time before declaring problem (don't timeout immediately)
             }
 
             // Timeout for head task
