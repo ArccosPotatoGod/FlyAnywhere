@@ -205,9 +205,15 @@ export const useTaskStore = create<TaskState>()(
         const migrated: Record<string, TaskGroup[]> = {};
         for (const [sid, taskList] of Object.entries(tasks)) {
           migrated[sid] = taskList.map((t: Record<string, unknown>) => {
-            const old = t as { images?: { id: string; localPath: string; filename: string; orderIndex: number }[]; errorMessage?: string | null; comfyuiTaskId?: string | null; uncompletedComfyuiTaskIds?: string[]; messages?: { id: string; kind: string }[] };
-            // Already migrated
-            if (old.uncompletedComfyuiTaskIds !== undefined) return t as TaskGroup;
+            const old = t as { images?: { id: string; localPath: string; filename: string; orderIndex: number }[]; errorMessage?: string | null; comfyuiTaskId?: string | null; uncompletedComfyuiTaskIds?: string[]; messages?: { id: string; kind: string }[]; status?: string };
+            // Already migrated — but fix corrupted data from previous buggy migration
+            if (old.uncompletedComfyuiTaskIds !== undefined) {
+              const isTerminal = old.status === 'success' || old.status === 'timeout' || old.status === 'failed';
+              if (isTerminal && old.uncompletedComfyuiTaskIds.length > 0) {
+                return { ...t, uncompletedComfyuiTaskIds: [] } as TaskGroup;
+              }
+              return t as TaskGroup;
+            }
             // Migrate from old format
             const msgs: { id: string; kind: string; text?: string; imagePath?: string; filename?: string; timestamp: number }[] = [];
             if (old.errorMessage) {
@@ -218,9 +224,10 @@ export const useTaskStore = create<TaskState>()(
                 msgs.push({ id: img.id, kind: 'image', imagePath: img.localPath, filename: img.filename, timestamp: Date.now() });
               }
             }
+            const wasRunning = old.status === 'queued' || old.status === 'loading';
             return {
               ...t,
-              uncompletedComfyuiTaskIds: old.comfyuiTaskId ? [old.comfyuiTaskId] : [],
+              uncompletedComfyuiTaskIds: (wasRunning && old.comfyuiTaskId) ? [old.comfyuiTaskId] : [],
               messages: msgs,
             };
           }) as TaskGroup[];
