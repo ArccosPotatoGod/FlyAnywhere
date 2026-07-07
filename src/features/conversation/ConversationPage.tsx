@@ -52,15 +52,32 @@ export default function ConversationPage() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // Manual refresh for a single task — check the first task in the FIFO queue
+  // Manual refresh — check the global queue head
   const refreshTask = useCallback(async (task: TaskGroup) => {
-    const queue = task.uncompletedComfyuiTaskIds;
-    if (!queue || queue.length === 0) {
-      showToast('任务已完成');
+    const store = useTaskStore.getState();
+    const head = store.queue[0];
+    if (!head) {
+      showToast('任务队列为空');
       return;
     }
-    const headId = queue[0];
     try {
+      const images = await fetchHistoryImages(head.comfyuiTaskId);
+      if (images.length > 0) {
+        store.dequeue();
+        const newMsgs = [...task.messages, ...images.map((img) => ({
+          id: uuid(), kind: 'image' as const,
+          imagePath: getImageUrl(img.filename, img.subfolder, img.type),
+          filename: img.filename, timestamp: Date.now(),
+        }))];
+        useTaskStore.getState().updateTask(head.groupId, {
+          messages: newMsgs,
+          status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
+          completedAt: useTaskStore.getState().queue.length === 0 ? Date.now() : null,
+        });
+        showToast('图片已取回');
+        return;
+      }
+
       const queueState = await fetchQueueState();
       const activeIds = new Set<string>();
       for (const list of [queueState.queue_running, queueState.queue_pending]) {
@@ -70,33 +87,10 @@ export default function ConversationPage() {
           }
         }
       }
-
-      // Check history for head task
-      const images = await fetchHistoryImages(headId);
-      if (images.length > 0) {
-        const newMsgs = [...task.messages, ...images.map((img) => ({
-          id: uuid(), kind: 'image' as const,
-          imagePath: getImageUrl(img.filename, img.subfolder, img.type),
-          filename: img.filename, timestamp: Date.now(),
-        }))];
-        const newQueue = queue.slice(1);
-        useTaskStore.getState().updateTask(task.id, {
-          messages: newMsgs,
-          uncompletedComfyuiTaskIds: newQueue,
-          status: newQueue.length === 0 ? 'success' : 'queued',
-          completedAt: newQueue.length === 0 ? Date.now() : null,
-        });
-        showToast(newQueue.length === 0 ? '图片已取回' : `已取回一组图片，还有 ${newQueue.length} 个任务`);
-        return;
-      }
-
-      if (activeIds.has(headId)) {
-        if (task.status !== 'loading') {
-          useTaskStore.getState().updateTask(task.id, { status: 'loading' });
-        }
-        showToast('任务正在执行中');
+      if (activeIds.has(head.comfyuiTaskId)) {
+        showToast('任务在队列中');
       } else {
-        showToast('仍在排队中');
+        showToast('任务不在 ComfyUI 队列中');
       }
     } catch {
       showToast('刷新失败，请检查网络');
@@ -139,16 +133,41 @@ export default function ConversationPage() {
     }
   }, [currentSessionId]);
 
-  // Unified polling — FIFO queue: only check the first ComfyUI task ID per group.
-  // When the first completes, pop it and check the next. Status follows the head.
+  // Unified polling — only check the HEAD of the global FIFO queue.
+  // When it completes, pop it and check the next. Update corresponding conversation.
   useEffect(() => {
     let cycle = 0;
 
     const timer = setInterval(async () => {
       try {
-        const queueState = await fetchQueueState();
+        const store = useTaskStore.getState();
+        const head = store.queue[0];
+        if (!head) return; // nothing to do
 
-        // Collect all in-queue prompt IDs (running + pending)
+        const now = Date.now();
+        const timeoutMs = config.timeoutMinutes * 60 * 1000;
+
+        // Track which conversations have pending tasks
+        const activeGroupIds = new Set(store.queue.map((e) => e.groupId));
+        // Update all conversation statuses
+        for (const sessionTasks of Object.values(store.tasks)) {
+          for (const t of sessionTasks) {
+            if (activeGroupIds.has(t.id)) {
+              // Conversation has pending tasks — update status
+              if (t.status !== 'queued' && t.status !== 'loading') {
+                useTaskStore.getState().updateTask(t.id, { status: 'queued' });
+              }
+            } else {
+              // No pending tasks → done
+              if (t.status !== 'success' && t.messages.length > 0) {
+                useTaskStore.getState().updateTask(t.id, { status: 'success', completedAt: t.completedAt ?? now });
+              }
+            }
+          }
+        }
+
+        // Check ComfyUI queue for head task
+        const queueState = await fetchQueueState();
         const activeIds = new Set<string>();
         for (const list of [queueState.queue_running, queueState.queue_pending]) {
           for (const batch of list) {
@@ -158,61 +177,51 @@ export default function ConversationPage() {
           }
         }
 
-        const allTasks = useTaskStore.getState().tasks;
-        const now = Date.now();
-        const timeoutMs = config.timeoutMinutes * 60 * 1000;
-        const applyTimeout = cycle > 0;
+        // Check /history for head
+        const images = await fetchHistoryImages(head.comfyuiTaskId);
+        if (images.length > 0) {
+          // Head completed → pop and add to conversation
+          store.dequeue();
+          const target = useTaskStore.getState().tasks;
+          let group: TaskGroup | undefined;
+          for (const st of Object.values(target)) {
+            group = st.find((t) => t.id === head.groupId);
+            if (group) break;
+          }
+          if (group) {
+            const newMsgs = [...group.messages, ...images.map((img) => ({
+              id: uuid(), kind: 'image' as const,
+              imagePath: getImageUrl(img.filename, img.subfolder, img.type),
+              filename: img.filename, timestamp: now,
+            }))];
+            useTaskStore.getState().updateTask(head.groupId, {
+              messages: newMsgs,
+              status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
+              completedAt: useTaskStore.getState().queue.length === 0 ? now : null,
+            });
+          }
+          return;
+        }
 
-        for (const sessionTasks of Object.values(allTasks)) {
-          for (const t of sessionTasks) {
-            const queue = t.uncompletedComfyuiTaskIds;
-            if (!queue || queue.length === 0) {
-              if (t.status !== 'success') {
-                useTaskStore.getState().updateTask(t.id, { status: 'success', completedAt: t.completedAt ?? now });
-              }
-              continue;
-            }
-
-            const headId = queue[0];
-
-            // Always check /history first — task may have completed
-            const images = await fetchHistoryImages(headId);
-            if (images.length > 0) {
-              const newMsgs = [...t.messages, ...images.map((img) => ({
-                id: uuid(), kind: 'image' as const,
-                imagePath: getImageUrl(img.filename, img.subfolder, img.type),
-                filename: img.filename, timestamp: now,
-              }))];
-              const newQueue = queue.slice(1);
-              useTaskStore.getState().updateTask(t.id, {
-                messages: newMsgs,
-                uncompletedComfyuiTaskIds: newQueue,
-                status: newQueue.length === 0 ? 'success' : 'queued',
-                completedAt: newQueue.length === 0 ? now : null,
-              });
-              continue;
-            }
-
-            // Task not completed — check if it's still in ComfyUI's queue
-            if (activeIds.has(headId)) {
-              if (t.status !== 'loading') {
-                useTaskStore.getState().updateTask(t.id, { status: 'loading' });
-              }
-            } else {
-              // Not in /history AND not in /queue — may have failed silently
-              // Give it some time before declaring problem (don't timeout immediately)
-            }
-
-            // Timeout for head task
-            if (applyTimeout && timeoutMs > 0 && (now - t.createdAt) > timeoutMs) {
-              const newMsgs = [...t.messages, { id: uuid(), kind: 'text' as const, text: '生成超时', timestamp: now }];
-              const newQueue = queue.slice(1);
-              useTaskStore.getState().updateTask(t.id, {
-                messages: newMsgs,
-                uncompletedComfyuiTaskIds: newQueue,
-                status: newQueue.length === 0 ? 'timeout' : 'queued',
-              });
-            }
+        // Update status based on queue presence
+        if (activeIds.has(head.comfyuiTaskId)) {
+          useTaskStore.getState().updateTask(head.groupId, { status: 'loading' });
+        } else if (cycle > 0 && timeoutMs > 0) {
+          // Not in /history, not in /queue — check timeout
+          const target = useTaskStore.getState().tasks;
+          let group: TaskGroup | undefined;
+          for (const st of Object.values(target)) {
+            group = st.find((t) => t.id === head.groupId);
+            if (group) break;
+          }
+          if (group && (now - group.createdAt) > timeoutMs) {
+            // Timeout: pop and add error message
+            store.dequeue();
+            const newMsgs = [...group.messages, { id: uuid(), kind: 'text' as const, text: '生成超时', timestamp: now }];
+            useTaskStore.getState().updateTask(head.groupId, {
+              messages: newMsgs,
+              status: useTaskStore.getState().queue.length === 0 ? 'timeout' : 'queued',
+            });
           }
         }
       } catch { /* network error, ignore */ }
@@ -254,7 +263,7 @@ export default function ConversationPage() {
     const task: TaskGroup = {
       id: groupId, sessionId: currentSession.id,
       promptText: promptText.trim(), componentId: selectedComponent.id,
-      componentTitle: selectedComponent.title, uncompletedComfyuiTaskIds: [],
+      componentTitle: selectedComponent.title,
       status: 'queued', queuePosition: null,
       createdAt: now, completedAt: null, messages: [],
     };
@@ -265,10 +274,7 @@ export default function ConversationPage() {
 
     const promptId = await submitPromptToComfyUI(currentSession.id, promptText.trim(), groupId);
     if (promptId) {
-      useTaskStore.getState().updateTask(groupId, {
-        uncompletedComfyuiTaskIds: [promptId],
-        status: 'queued',
-      });
+      useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId });
     }
   };
 

@@ -62,12 +62,8 @@ export default function ChatDetailPage() {
     if (!task || !groupId) return;
     const promptId = await submitPromptToComfyUI(task.sessionId, task.promptText, groupId);
     if (promptId) {
-      const newQueue = [...task.uncompletedComfyuiTaskIds, promptId];
-      useTaskStore.getState().updateTask(groupId, {
-        uncompletedComfyuiTaskIds: newQueue,
-        status: 'queued',
-      });
-      // Scroll to bottom after a brief delay (wait for loading bubble to render)
+      useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId });
+      useTaskStore.getState().updateTask(groupId, { status: 'queued' });
       setTimeout(() => {
         bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
       }, 100);
@@ -98,7 +94,9 @@ export default function ChatDetailPage() {
   }, [task.messages.length, task.status]);
 
   const time = new Date(task.createdAt).toLocaleString('zh-CN');
-  const isRunning = task.uncompletedComfyuiTaskIds && task.uncompletedComfyuiTaskIds.length > 0;
+  const globalQueue = useTaskStore((s) => s.queue);
+  const isRunning = globalQueue.some((e) => e.groupId === groupId);
+  const pendingCount = globalQueue.filter((e) => e.groupId === groupId).length;
 
   return (
     <div className="chat-detail-page">
@@ -139,7 +137,7 @@ export default function ChatDetailPage() {
               <StatusIcon status={task.status} />
               <span>
                 {task.status === 'queued' ? '排队中...' : '生成中...'}
-                {task.uncompletedComfyuiTaskIds.length > 1 && ` (剩余 ${task.uncompletedComfyuiTaskIds.length} 个任务)`}
+                {pendingCount > 1 && ` (剩余 ${pendingCount} 个任务)`}
               </span>
             </div>
           </div>

@@ -33,13 +33,17 @@ export interface TaskGroup {
   promptText: string;
   componentId: string;
   componentTitle: string;
-  /// FIFO queue of ComfyUI task IDs pending completion
-  uncompletedComfyuiTaskIds: string[];
   status: TaskStatus;
   queuePosition: number | null;
   createdAt: number;
   completedAt: number | null;
   messages: ChatMessage[];
+}
+
+/// A single entry in the global ComfyUI task queue
+export interface QueueEntry {
+  comfyuiTaskId: string;
+  groupId: string;
 }
 
 // ===== ComfyUI Types =====

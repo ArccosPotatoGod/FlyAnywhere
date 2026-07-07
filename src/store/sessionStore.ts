@@ -142,13 +142,19 @@ export const useSessionStore = create<SessionState>()(
 
 // ===== Task Store =====
 
+type QueueEntry = { comfyuiTaskId: string; groupId: string };
+
 interface TaskState {
   tasks: Record<string, TaskGroup[]>;
+  /// Global FIFO queue of ComfyUI tasks pending completion
+  queue: QueueEntry[];
   getSessionTasks: (sessionId: string) => TaskGroup[];
   addTask: (sessionId: string, task: TaskGroup) => void;
   updateTask: (taskId: string, updates: Partial<TaskGroup>) => void;
   deleteTasksBySession: (sessionId: string) => void;
   clearAll: () => void;
+  enqueue: (entry: QueueEntry) => void;
+  dequeue: () => QueueEntry | undefined;
 }
 
 const TASKS_KEY = 'fly-anytime-tasks';
@@ -158,6 +164,7 @@ export const useTaskStore = create<TaskState>()(
   persist(
     (set, get) => ({
       tasks: {},
+      queue: [],
 
       getSessionTasks: (sessionId) => {
         const t = get().tasks[sessionId];
@@ -194,45 +201,65 @@ export const useTaskStore = create<TaskState>()(
         });
       },
 
-      clearAll: () => set({ tasks: {} }),
+      clearAll: () => set({ tasks: {}, queue: [] }),
+
+      enqueue: (entry) => set((s) => ({ queue: [...s.queue, entry] })),
+
+      dequeue: () => {
+        const state = get();
+        if (state.queue.length === 0) return undefined;
+        const [head, ...rest] = state.queue;
+        set({ queue: rest });
+        return head;
+      },
     }),
     {
       name: TASKS_KEY,
       merge: (persisted, current) => {
-        const p = persisted as Partial<TaskState>;
-        const tasks = p.tasks ?? current.tasks;
-        // Migrate old TaskGroup format to new
+        const p = persisted as Partial<TaskState & { queue?: QueueEntry[] }>;
+        // Migrate old per-conversation uncompletedComfyuiTaskIds → global queue
+        const oldTasks = p.tasks ?? current.tasks;
         const migrated: Record<string, TaskGroup[]> = {};
-        for (const [sid, taskList] of Object.entries(tasks)) {
+        const globalQueue: QueueEntry[] = p.queue ?? [];
+        for (const [sid, taskList] of Object.entries(oldTasks)) {
           migrated[sid] = taskList.map((t: Record<string, unknown>) => {
-            const old = t as { images?: { id: string; localPath: string; filename: string; orderIndex: number }[]; errorMessage?: string | null; comfyuiTaskId?: string | null; uncompletedComfyuiTaskIds?: string[]; messages?: { id: string; kind: string }[]; status?: string };
-            // Already migrated — but fix corrupted data from previous buggy migration
-            if (old.uncompletedComfyuiTaskIds !== undefined) {
-              const isTerminal = old.status === 'success' || old.status === 'timeout' || old.status === 'failed';
-              if (isTerminal && old.uncompletedComfyuiTaskIds.length > 0) {
-                return { ...t, uncompletedComfyuiTaskIds: [] } as TaskGroup;
-              }
-              return t as TaskGroup;
-            }
-            // Migrate from old format
-            const msgs: { id: string; kind: string; text?: string; imagePath?: string; filename?: string; timestamp: number }[] = [];
-            if (old.errorMessage) {
-              msgs.push({ id: old.id + '-err', kind: 'text', text: old.errorMessage, timestamp: Date.now() });
-            }
-            if (old.images) {
-              for (const img of old.images) {
-                msgs.push({ id: img.id, kind: 'image', imagePath: img.localPath, filename: img.filename, timestamp: Date.now() });
-              }
-            }
-            const wasRunning = old.status === 'queued' || old.status === 'loading';
-            return {
-              ...t,
-              uncompletedComfyuiTaskIds: (wasRunning && old.comfyuiTaskId) ? [old.comfyuiTaskId] : [],
-              messages: msgs,
+            const old = t as {
+              images?: { id: string; localPath: string; filename: string; orderIndex: number }[];
+              errorMessage?: string | null;
+              comfyuiTaskId?: string | null;
+              uncompletedComfyuiTaskIds?: string[];
+              messages?: { id: string; kind: string }[];
+              status?: string;
             };
+            // Migrate old per-conversation queue to global queue
+            if (old.uncompletedComfyuiTaskIds && old.uncompletedComfyuiTaskIds.length > 0) {
+              for (const tid of old.uncompletedComfyuiTaskIds) {
+                globalQueue.push({ comfyuiTaskId: tid, groupId: old.id as string });
+              }
+            } else if (old.comfyuiTaskId && !old.uncompletedComfyuiTaskIds) {
+              // Legacy single task
+              const wasRunning = old.status === 'queued' || old.status === 'loading';
+              if (wasRunning) {
+                globalQueue.push({ comfyuiTaskId: old.comfyuiTaskId, groupId: old.id as string });
+              }
+            }
+            // Migrate images/errorMessage → messages
+            let msgs = (old.messages ?? []) as { id: string; kind: string; text?: string; imagePath?: string; filename?: string; timestamp: number }[];
+            if (msgs.length === 0 && (old.images || old.errorMessage)) {
+              if (old.errorMessage) {
+                msgs.push({ id: old.id + '-err', kind: 'text', text: old.errorMessage, timestamp: Date.now() });
+              }
+              if (old.images) {
+                for (const img of old.images) {
+                  msgs.push({ id: img.id, kind: 'image', imagePath: img.localPath, filename: img.filename, timestamp: Date.now() });
+                }
+              }
+            }
+            const { uncompletedComfyuiTaskIds, ...rest } = old as Record<string, unknown>;
+            return { ...rest, messages: msgs } as TaskGroup;
           }) as TaskGroup[];
         }
-        return { ...current, tasks: migrated };
+        return { ...current, tasks: migrated, queue: globalQueue };
       },
     }
   )
