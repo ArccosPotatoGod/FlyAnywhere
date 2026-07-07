@@ -3,7 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { useTaskStore } from '../../store/sessionStore';
+import { submitPromptToComfyUI } from '../../services/promptSubmit';
 import StatusIcon from '../../components/StatusIcon';
+import type { ChatMessage, TaskGroup } from '../../types';
 import './ChatDetailPage.css';
 
 export default function ChatDetailPage() {
@@ -20,38 +22,30 @@ export default function ChatDetailPage() {
     setTimeout(() => setToast(null), 2500);
   }, []);
 
-  // Download image using Capacitor Filesystem → saved to app documents
   const handleDownload = useCallback(async (url: string, filename: string) => {
     try {
       setDownloaded(false);
-      // Fetch image as base64
       const response = await fetch(url);
       const blob = await response.blob();
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => {
           const result = reader.result as string;
-          // Strip data:image/...;base64, prefix
           const comma = result.indexOf(',');
           resolve(comma >= 0 ? result.slice(comma + 1) : result);
         };
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
-
-      // Save to app's Documents directory (accessible via file manager)
       await Filesystem.writeFile({
         path: filename,
         data: base64,
         directory: Directory.Documents,
         recursive: true,
       });
-
       setDownloaded(true);
       showToast(`已保存: ${filename}`);
-    } catch (e) {
-      console.error('Download error:', e);
-      // Fallback: open image URL in system browser
+    } catch {
       try {
         window.open(url, '_system');
         showToast('已打开系统浏览器查看');
@@ -61,8 +55,22 @@ export default function ChatDetailPage() {
     }
   }, [showToast]);
 
+  // Continue generate — same prompt, new ComfyUI task added to queue
+  const handleContinueGenerate = async () => {
+    if (!task || !groupId) return;
+    const promptId = await submitPromptToComfyUI(task.sessionId, task.promptText, groupId);
+    if (promptId) {
+      const newQueue = [...task.uncompletedComfyuiTaskIds, promptId];
+      useTaskStore.getState().updateTask(groupId, {
+        uncompletedComfyuiTaskIds: newQueue,
+        status: 'queued',
+      });
+      showToast('已提交生成请求');
+    }
+  };
+
   // Find the task across all sessions
-  let task = null;
+  let task: TaskGroup | undefined;
   for (const sessionTasks of Object.values(tasks)) {
     task = sessionTasks.find((t) => t.id === groupId);
     if (task) break;
@@ -80,6 +88,27 @@ export default function ChatDetailPage() {
   }
 
   const time = new Date(task.createdAt).toLocaleString('zh-CN');
+  const isRunning = task.uncompletedComfyuiTaskIds && task.uncompletedComfyuiTaskIds.length > 0;
+
+  const renderMessage = (msg: ChatMessage) => {
+    if (msg.kind === 'image') {
+      return (
+        <img
+          key={msg.id}
+          src={msg.imagePath}
+          alt={msg.filename ?? 'result'}
+          className="bubble-image"
+          onClick={() => { setViewerImage(msg.imagePath); setViewerFilename(msg.filename ?? 'image.png'); setDownloaded(false); }}
+        />
+      );
+    }
+    return (
+      <div key={msg.id} className="bubble-error">
+        <StatusIcon status="failed" />
+        <span>{msg.text}</span>
+      </div>
+    );
+  };
 
   return (
     <div className="chat-detail-page">
@@ -96,38 +125,46 @@ export default function ChatDetailPage() {
           <p>{task.promptText}</p>
         </div>
 
-        {/* Assistant image bubble */}
-        <div className="chat-bubble assistant-bubble">
-          {task.status === 'queued' || task.status === 'loading' ? (
+        {/* Messages (images + text) */}
+        {task.messages.length > 0 ? (
+          <div className="chat-bubble assistant-bubble">
+            <div className="bubble-images">
+              {task.messages.map(renderMessage)}
+            </div>
+          </div>
+        ) : isRunning ? (
+          <div className="chat-bubble assistant-bubble">
             <div className="bubble-loading">
               <StatusIcon status={task.status} />
-              <span>{task.status === 'queued' ? '排队中...' : '生成中...'}</span>
+              <span>
+                {task.status === 'queued' ? '排队中...' : '生成中...'}
+                {task.uncompletedComfyuiTaskIds.length > 1 && ` (剩余 ${task.uncompletedComfyuiTaskIds.length} 个任务)`}
+              </span>
             </div>
-          ) : task.status === 'success' ? (
-            <div className="bubble-images">
-              {task.images.map((img) => (
-                <img
-                  key={img.id}
-                  src={img.localPath}
-                  alt={img.filename}
-                  className="bubble-image"
-                  onClick={() => { setViewerImage(img.localPath); setViewerFilename(img.filename); setDownloaded(false); }}
-                />
-              ))}
-            </div>
-          ) : task.status === 'timeout' ? (
+          </div>
+        ) : task.status === 'timeout' ? (
+          <div className="chat-bubble assistant-bubble">
             <div className="bubble-error">
               <StatusIcon status="timeout" />
               <span>生成超时</span>
             </div>
-          ) : (
+          </div>
+        ) : task.status === 'failed' ? (
+          <div className="chat-bubble assistant-bubble">
             <div className="bubble-error">
               <StatusIcon status="failed" />
-              <span>{task.errorMessage ?? '生成失败'}</span>
+              <span>生成失败</span>
             </div>
-          )}
-        </div>
+          </div>
+        ) : null}
       </main>
+
+      {/* Continue generate button */}
+      <footer className="chat-detail-footer">
+        <button className="continue-generate-btn" onClick={handleContinueGenerate}>
+          继续生成
+        </button>
+      </footer>
 
       {/* Image viewer modal */}
       {viewerImage && (
@@ -145,7 +182,6 @@ export default function ChatDetailPage() {
         </div>
       )}
 
-      {/* Toast */}
       {toast && <div className="image-viewer-toast">{toast}</div>}
     </div>
   );

@@ -198,6 +198,35 @@ export const useTaskStore = create<TaskState>()(
     }),
     {
       name: TASKS_KEY,
+      merge: (persisted, current) => {
+        const p = persisted as Partial<TaskState>;
+        const tasks = p.tasks ?? current.tasks;
+        // Migrate old TaskGroup format to new
+        const migrated: Record<string, TaskGroup[]> = {};
+        for (const [sid, taskList] of Object.entries(tasks)) {
+          migrated[sid] = taskList.map((t: Record<string, unknown>) => {
+            const old = t as { images?: { id: string; localPath: string; filename: string; orderIndex: number }[]; errorMessage?: string | null; comfyuiTaskId?: string | null; uncompletedComfyuiTaskIds?: string[]; messages?: { id: string; kind: string }[] };
+            // Already migrated
+            if (old.uncompletedComfyuiTaskIds !== undefined) return t as TaskGroup;
+            // Migrate from old format
+            const msgs: { id: string; kind: string; text?: string; imagePath?: string; filename?: string; timestamp: number }[] = [];
+            if (old.errorMessage) {
+              msgs.push({ id: old.id + '-err', kind: 'text', text: old.errorMessage, timestamp: Date.now() });
+            }
+            if (old.images) {
+              for (const img of old.images) {
+                msgs.push({ id: img.id, kind: 'image', imagePath: img.localPath, filename: img.filename, timestamp: Date.now() });
+              }
+            }
+            return {
+              ...t,
+              uncompletedComfyuiTaskIds: old.comfyuiTaskId ? [old.comfyuiTaskId] : [],
+              messages: msgs,
+            };
+          }) as TaskGroup[];
+        }
+        return { ...current, tasks: migrated };
+      },
     }
   )
 );

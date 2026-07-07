@@ -73,6 +73,22 @@
 .image-download-btn:active { transform: scale(0.92); }
 .image-download-btn.downloaded { background: var(--success); }
 
+.chat-detail-footer {
+  padding: var(--spacing-sm) var(--spacing-md);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--divider); background: var(--bg);
+  flex-shrink: 0; display: flex; justify-content: center;
+}
+.continue-generate-btn {
+  width: 100%; max-width: 300px; padding: 10px 0;
+  border: none; border-radius: var(--radius-full);
+  background: var(--primary); color: #fff; font-size: 15px;
+  cursor: pointer; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  outline: none; transition: opacity var(--anim-fast);
+}
+.continue-generate-btn:active { opacity: 0.8; }
+
 .image-viewer-toast {
   position: fixed; bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   left: 50%; transform: translateX(-50%);

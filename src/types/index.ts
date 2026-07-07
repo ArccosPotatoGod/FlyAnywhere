@@ -23,29 +23,23 @@ export interface Session {
   updatedAt: number;
 }
 
+export type ChatMessage =
+  | { id: string; kind: 'text'; text: string; timestamp: number }
+  | { id: string; kind: 'image'; imagePath: string; filename: string; timestamp: number };
+
 export interface TaskGroup {
   id: string;
   sessionId: string;
   promptText: string;
   componentId: string;
   componentTitle: string;
-  comfyuiTaskId: string | null;
+  /// FIFO queue of ComfyUI task IDs pending completion
+  uncompletedComfyuiTaskIds: string[];
   status: TaskStatus;
   queuePosition: number | null;
-  errorMessage: string | null;
   createdAt: number;
   completedAt: number | null;
-  images: ImageFile[];
-}
-
-export interface ImageFile {
-  id: string;
-  groupId: string;
-  localPath: string;
-  filename: string;
-  width: number | null;
-  height: number | null;
-  orderIndex: number;
+  messages: ChatMessage[];
 }
 
 // ===== ComfyUI Types =====
