@@ -67,7 +67,6 @@ export default function ChatDetailPage() {
         uncompletedComfyuiTaskIds: newQueue,
         status: 'queued',
       });
-      showToast('已提交生成请求');
       // Scroll to bottom after a brief delay (wait for loading bubble to render)
       setTimeout(() => {
         bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
