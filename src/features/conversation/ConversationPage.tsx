@@ -171,6 +171,12 @@ export default function ConversationPage() {
 
       {/* Body */}
       <PullToRefresh
+        scrollRef={bodyRef}
+        onScroll={() => {
+          if (bodyRef.current) {
+            sessionStorage.setItem('conversation-scroll', String(bodyRef.current.scrollTop));
+          }
+        }}
         onRefresh={async () => {
           const store = useTaskStore.getState();
           const head = store.queue[0];
@@ -195,15 +201,7 @@ export default function ConversationPage() {
           }
         }}
       >
-      <main
-        className="conversation-body"
-        ref={bodyRef}
-        onScroll={() => {
-          if (bodyRef.current) {
-            sessionStorage.setItem('conversation-scroll', String(bodyRef.current.scrollTop));
-          }
-        }}
-      >
+      <main className="conversation-body">
         {!currentSession ? (
           <div className="empty-state">
             <Sparkles size={48} className="empty-icon" />

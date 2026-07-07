@@ -109,6 +109,7 @@ export default function ChatDetailPage() {
       </header>
 
       <PullToRefresh
+        scrollRef={bodyRef}
         onRefresh={async () => {
           const store = useTaskStore.getState();
           const head = store.queue[0];
@@ -132,7 +133,7 @@ export default function ChatDetailPage() {
           }
         }}
       >
-      <main className="chat-detail-body" ref={bodyRef}>
+      <main className="chat-detail-body">
         <div className="chat-time">{time}</div>
 
         <div className="chat-bubble user-bubble">
