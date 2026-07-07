@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -18,12 +18,6 @@ export default function ChatDetailPage() {
   const [toast, setToast] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  // Scroll to bottom on first render
-  React.useEffect(() => {
-    if (bodyRef.current) {
-      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-    }
-  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -101,6 +95,13 @@ export default function ChatDetailPage() {
     );
   }
 
+  // Scroll to bottom when messages change or status changes
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, [task.messages.length, task.status]);
+
   const time = new Date(task.createdAt).toLocaleString('zh-CN');
   const isRunning = task.uncompletedComfyuiTaskIds && task.uncompletedComfyuiTaskIds.length > 0;
 
@@ -134,19 +135,21 @@ export default function ChatDetailPage() {
       <main className="chat-detail-body" ref={bodyRef}>
         <div className="chat-time">{time}</div>
 
-        {/* User prompt bubble */}
         <div className="chat-bubble user-bubble">
           <p>{task.promptText}</p>
         </div>
 
         {/* Messages (images + text) */}
-        {task.messages.length > 0 ? (
+        {task.messages.length > 0 && (
           <div className="chat-bubble assistant-bubble">
             <div className="bubble-images">
               {task.messages.map(renderMessage)}
             </div>
           </div>
-        ) : isRunning ? (
+        )}
+
+        {/* Pending/running indicator — shown while queue has items */}
+        {isRunning && (
           <div className="chat-bubble assistant-bubble">
             <div className="bubble-loading">
               <StatusIcon status={task.status} />
@@ -156,31 +159,33 @@ export default function ChatDetailPage() {
               </span>
             </div>
           </div>
-        ) : task.status === 'timeout' ? (
+        )}
+
+        {/* Terminal states with no messages and no running tasks */}
+        {!isRunning && task.messages.length === 0 && task.status === 'timeout' && (
           <div className="chat-bubble assistant-bubble">
             <div className="bubble-error">
               <StatusIcon status="timeout" />
               <span>生成超时</span>
             </div>
           </div>
-        ) : task.status === 'failed' ? (
+        )}
+        {!isRunning && task.messages.length === 0 && task.status === 'failed' && (
           <div className="chat-bubble assistant-bubble">
             <div className="bubble-error">
               <StatusIcon status="failed" />
               <span>生成失败</span>
             </div>
           </div>
-        ) : null}
+        )}
       </main>
 
-      {/* Continue generate button */}
       <footer className="chat-detail-footer">
         <button className="continue-generate-btn" onClick={handleContinueGenerate}>
           继续生成
         </button>
       </footer>
 
-      {/* Image viewer modal */}
       {viewerImage && (
         <div className="image-viewer-overlay" onClick={() => setViewerImage(null)}>
           <img src={viewerImage} alt="preview" className="image-viewer-img" />
