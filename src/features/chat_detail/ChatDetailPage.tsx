@@ -70,9 +70,7 @@ export default function ChatDetailPage() {
       showToast('已提交生成请求');
       // Scroll to bottom after a brief delay (wait for loading bubble to render)
       setTimeout(() => {
-        if (bodyRef.current) {
-          bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-        }
+        bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
       }, 100);
     }
   };
@@ -97,9 +95,7 @@ export default function ChatDetailPage() {
 
   // Scroll to bottom when messages change or status changes
   useEffect(() => {
-    if (bodyRef.current) {
-      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-    }
+    bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
   }, [task.messages.length, task.status]);
 
   const time = new Date(task.createdAt).toLocaleString('zh-CN');
