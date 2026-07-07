@@ -13,7 +13,6 @@ export default function BottomNav() {
       <button className={`bottom-nav-btn ${current === 'favorites' ? 'active' : ''}`} onClick={() => navigate('/favorites')}>
         收藏
       </button>
-      <div className={`bottom-nav-indicator ${current === 'favorites' ? 'right' : 'left'}`} />
     </nav>
   );
 }

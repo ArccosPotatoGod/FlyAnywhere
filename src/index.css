@@ -95,20 +95,21 @@ body {
 .bottom-nav-btn {
   flex: 1; max-width: 160px; text-align: center;
   border: none; background: none; color: var(--text-secondary);
-  cursor: pointer; padding: 8px 0; font-size: 15px; font-family: inherit;
+  cursor: pointer; padding: 8px 0 12px; font-size: 15px; font-family: inherit;
   -webkit-tap-highlight-color: transparent; outline: none;
   transition: color 0.25s ease; position: relative;
 }
-.bottom-nav-btn.active { color: var(--primary); font-weight: 600; }
-
-.bottom-nav-indicator {
-  position: absolute; bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-  height: 3px; width: 40px; border-radius: 2px;
+.bottom-nav-btn::after {
+  content: ''; position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 32px; height: 3px; border-radius: 2px;
   background: var(--primary);
-  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.bottom-nav-indicator.left { left: calc(25% - 20px); }
-.bottom-nav-indicator.right { left: calc(75% - 20px); }
+.bottom-nav-btn.active { color: var(--primary); font-weight: 600; }
+.bottom-nav-btn.active::after { transform: translateX(-50%) scaleX(1); }
+
+.bottom-nav-indicator { display: none; }
 
 /* Image Thumbnail */
 .image-thumb { border-radius: var(--radius-sm); overflow: hidden; }
