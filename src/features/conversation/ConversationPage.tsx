@@ -202,7 +202,7 @@ export default function ConversationPage() {
         }
 
         if (inComfyQueue) {
-          const group = findGroup(useTaskStore.getState(), head.groupId);
+          const group = findGroup(useTaskStore.getState().tasks, head.groupId);
           if (group && group.status !== 'loading') {
             useTaskStore.getState().updateTask(head.groupId, { status: 'loading' });
           }
@@ -211,7 +211,7 @@ export default function ConversationPage() {
 
         // 3. Not in /history, not in /queue — timeout (deferred to first real cycle)
         if (cycle <= 1) return; // give it one cycle to show up in ComfyUI
-        const group = findGroup(useTaskStore.getState(), head.groupId);
+        const group = findGroup(useTaskStore.getState().tasks, head.groupId);
         if (group && timeoutMs > 0 && (now - group.createdAt) > timeoutMs) {
           store.dequeue();
           const newMsgs = [...group.messages, { id: uuid(), kind: 'text' as const, text: '生成超时', timestamp: now }];

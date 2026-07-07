@@ -13,12 +13,14 @@ function BackButtonHandler() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const handler = App.addListener('backButton', ({ canGoBack }) => {
+    let cancelled = false;
+    let handle: { remove: () => void } | null = null;
+
+    App.addListener('backButton', () => {
+      if (cancelled) return;
       // Check if overlays are open (sidebar, workflow-selector, component-picker)
-      // ConversationPage dispatches a custom event with overlay state
       const overlayEl = document.querySelector('.overlay');
       if (overlayEl) {
-        // Dismiss overlay by clicking it
         (overlayEl as HTMLElement).click();
         return;
       }
@@ -35,17 +37,19 @@ function BackButtonHandler() {
         App.exitApp();
       } else {
         lastBackPress.current = now;
-        // Show toast via a custom event
         window.dispatchEvent(new CustomEvent('toast', { detail: { message: '再按一次返回键退出应用' } }));
         if (toastTimer.current) clearTimeout(toastTimer.current);
         toastTimer.current = setTimeout(() => {
           lastBackPress.current = 0;
         }, 2000);
       }
+    }).then((h) => {
+      if (!cancelled) handle = h;
     });
 
     return () => {
-      handler.remove();
+      cancelled = true;
+      handle?.remove();
     };
   }, [location.pathname, navigate]);
 
