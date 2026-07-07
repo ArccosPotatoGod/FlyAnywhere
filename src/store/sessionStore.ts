@@ -59,11 +59,16 @@ export const useSessionStore = create<SessionState>()(
 
       deleteSession: (id) => {
         set((s) => {
+          const newSessions = s.sessions.filter((ses) => ses.id !== id);
           const newWorkflows = { ...s.workflows };
           delete newWorkflows[id];
+          // If deleting current session, auto-switch to the first remaining one
+          let nextId = s.currentSessionId === id
+            ? (newSessions.length > 0 ? newSessions[0].id : null)
+            : s.currentSessionId;
           return {
-            sessions: s.sessions.filter((ses) => ses.id !== id),
-            currentSessionId: s.currentSessionId === id ? null : s.currentSessionId,
+            sessions: newSessions,
+            currentSessionId: nextId,
             workflows: newWorkflows,
           };
         });

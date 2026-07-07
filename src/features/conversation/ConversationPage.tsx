@@ -191,7 +191,7 @@ export default function ConversationPage() {
           <div className="empty-state">
             <Sparkles size={48} className="empty-icon" />
             <h2>欢迎使用 Fly Anytime</h2>
-            <p>点击右上角 + 新建会话，选择一个工作流开始创作</p>
+            <p>点击左侧菜单中的 + 新建会话</p>
             <button className="btn-primary" onClick={handleCreateSession}>新建会话</button>
           </div>
         ) : tasks.length === 0 ? (
