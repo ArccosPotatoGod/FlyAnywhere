@@ -44,10 +44,14 @@ function ensureDefaults(folders: FavoriteFolder[], counter: FavoriteCounter) {
   return { folders: result, counter: c };
 }
 
+// Create initial default folders
+const defaultConversationFolder: FavoriteFolder = { id: uuid(), name: '默认', type: 'conversation', isDefault: true, createdAt: Date.now() };
+const defaultImageFolder: FavoriteFolder = { id: uuid(), name: '默认', type: 'image', isDefault: true, createdAt: Date.now() };
+
 export const useFavoriteStore = create<FavoriteState>()(
   persist(
     (set, get) => ({
-      folders: [],
+      folders: [defaultConversationFolder, defaultImageFolder],
       entries: {},
       counter: { conversation: 1, image: 1 },
 
