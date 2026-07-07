@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Plus, ArrowUp, ChevronUp, Sparkles, Shuffle, Star } from 'lucide-react';
+import { ArrowUp, ChevronUp, Sparkles, Shuffle, Star } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { parseFillableComponents } from '../../services/comfyui';
@@ -10,7 +10,6 @@ import { v4 as uuid } from 'uuid';
 import WorkflowSelector from '../workflow_selector/WorkflowSelector';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
-import TopTabs from '../../components/TopTabs';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
@@ -30,7 +29,6 @@ export default function ConversationPage() {
   const updateTask = useTaskStore((s) => s.updateTask);
 
   const [workflowSheetOpen, setWorkflowSheetOpen] = useState(false);
-  const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
   const [promptText, setPromptText] = useState('');
   const [selectedComponent, setSelectedComponent] = useState<ComponentInfo | null>(null);
   const [components, setComponents] = useState<ComponentInfo[]>([]);
@@ -67,6 +65,13 @@ export default function ConversationPage() {
     window.addEventListener('toast', handler);
     return () => window.removeEventListener('toast', handler);
   }, [showToast]);
+
+  // Listen for create-session event from sidebar
+  useEffect(() => {
+    const handler = () => { handleCreateSession(); };
+    window.addEventListener('create-session', handler);
+    return () => window.removeEventListener('create-session', handler);
+  }, []);
 
   // Re-parse components when switching sessions (e.g. after page refresh)
   useEffect(() => {
@@ -149,17 +154,6 @@ export default function ConversationPage() {
 
   return (
     <div className="conversation-page">
-      {/* AppBar */}
-      <header className="app-bar">
-        <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
-          <Menu size={22} />
-        </button>
-        <TopTabs />
-        <button className="icon-btn" onClick={handleCreateSession}>
-          <Plus size={22} />
-        </button>
-      </header>
-
       {/* Body */}
       <PullToRefresh
         scrollRef={bodyRef}

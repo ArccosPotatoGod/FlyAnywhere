@@ -49,7 +49,14 @@ export default function Sidebar({ onClose }: Props) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <h2>Fly Anytime</h2>
+        <div className="sidebar-header-top">
+          <h2>Fly Anytime</h2>
+          {!isFavoritesPage && (
+            <button className="sidebar-add-session-btn" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('create-session')); }}>
+              <Plus size={18} />
+            </button>
+          )}
+        </div>
         <span className="sidebar-subtitle">{isFavoritesPage ? '收藏夹列表' : '会话列表'}</span>
       </div>
 

@@ -6,9 +6,11 @@ import ChatDetailPage from './features/chat_detail/ChatDetailPage';
 import SettingsPage from './features/settings/SettingsPage';
 import FavoritePage from './features/favorites/FavoritePage';
 import Sidebar from './features/sidebar/Sidebar';
+import TopTabs from './components/TopTabs';
 import TaskPoller from './services/TaskPoller';
 import { useSessionStore } from './store/sessionStore';
 import { useThemeStore, applyThemeToDOM } from './store/themeStore';
+import { Menu } from 'lucide-react';
 
 function BackButtonHandler() {
   const navigate = useNavigate();
@@ -65,6 +67,13 @@ function MainLayout() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <header className="app-bar">
+        <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
+          <Menu size={22} />
+        </button>
+        <TopTabs />
+        <div style={{ width: 36 }} />
+      </header>
       <div style={{ flex: 1, overflow: 'hidden' }}>
         <Outlet />
       </div>

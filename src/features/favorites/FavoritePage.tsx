@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Menu, ChevronUp, Star } from 'lucide-react';
+import { ChevronUp, Star } from 'lucide-react';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { useSessionStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
-import TopTabs from '../../components/TopTabs';
 import './FavoritePage.css';
 
 export default function FavoritePage() {
@@ -55,11 +54,6 @@ export default function FavoritePage() {
   if (!folder) {
     return (
       <div className="favorites-page">
-        <header className="app-bar">
-          <button className="icon-btn" onClick={() => setSidebarOpen(true)}><Menu size={22} /></button>
-          <h1 className="app-title">收藏夹</h1>
-          <div style={{ width: 36 }} />
-        </header>
         <div className="empty-state" style={{ flex: 1 }}>
           <p style={{ color: 'var(--text-secondary)' }}>请从左边栏选择一个收藏夹</p>
         </div>
@@ -69,14 +63,6 @@ export default function FavoritePage() {
 
   return (
     <div className="favorites-page">
-      <header className="app-bar">
-        <button className="icon-btn" onClick={() => setSidebarOpen(true)}>
-          <Menu size={22} />
-        </button>
-        <TopTabs />
-        <div style={{ width: 36 }} />
-      </header>
-
       <main
         className="fav-body"
         ref={bodyRef}
