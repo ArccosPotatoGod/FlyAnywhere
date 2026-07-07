@@ -440,7 +440,6 @@ export default function ConversationPage() {
       {/* Workflow selector */}
       {workflowSheetOpen && (
         <WorkflowSelector
-          key={Date.now()}
           onSelect={handleSelectWorkflow}
           onClose={() => setWorkflowSheetOpen(false)}
         />
