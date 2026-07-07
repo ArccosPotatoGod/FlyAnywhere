@@ -1,6 +1,4 @@
-// (no React import needed)
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Star } from 'lucide-react';
 
 export default function BottomNav() {
   const navigate = useNavigate();
@@ -10,11 +8,12 @@ export default function BottomNav() {
   return (
     <nav className="bottom-nav">
       <button className={`bottom-nav-btn ${current === 'home' ? 'active' : ''}`} onClick={() => navigate('/')}>
-        <Home size={22} />
+        对话
       </button>
       <button className={`bottom-nav-btn ${current === 'favorites' ? 'active' : ''}`} onClick={() => navigate('/favorites')}>
-        <Star size={22} />
+        收藏
       </button>
+      <div className={`bottom-nav-indicator ${current === 'favorites' ? 'right' : 'left'}`} />
     </nav>
   );
 }
