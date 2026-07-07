@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Plus, Send, ChevronUp, Sparkles, Shuffle } from 'lucide-react';
+import { Menu, Plus, ArrowUp, ChevronUp, Sparkles, Shuffle } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { parseFillableComponents } from '../../services/comfyui';
@@ -236,61 +236,54 @@ export default function ConversationPage() {
       {/* Input Area */}
       {currentSession && (
         <footer className="input-area">
-          {selectedComponent && (
-            <div className="component-feedback">
-              <span>▸ 将填充到: {selectedComponent.title}</span>
-              {currentSession && (
-                <button
-                  className="seed-behavior-btn"
-                  onClick={() => {
-                    const behaviors: Array<'fixed' | 'random' | 'increment' | 'decrement'> = ['random', 'increment', 'decrement', 'fixed'];
-                    const current = currentSession.seedBehavior ?? 'random';
-                    const idx = behaviors.indexOf(current);
-                    const next = behaviors[(idx + 1) % behaviors.length];
-                    setSeedBehavior(currentSession.id, next);
-                  }}
-                  title="切换种子行为"
-                >
-                  <Shuffle size={11} />
-                  <span>{{
-                    random: '随机', increment: '递增', decrement: '递减', fixed: '固定'
-                  }[currentSession.seedBehavior ?? 'random']}</span>
-                </button>
-              )}
+          <div className="input-card">
+            <textarea
+              ref={textareaRef}
+              className="input-field"
+              placeholder="输入提示词..."
+              value={promptText}
+              onChange={handleTextareaChange}
+              onKeyDown={handleKeyDown}
+              rows={1}
+            />
+            <div className="input-bottom-row">
+              <button
+                className="component-pill"
+                onClick={() => setComponentPickerOpen((v) => !v)}
+              >
+                <span className="component-pill-text">
+                  {selectedComponent ? selectedComponent.title : '选择组件'}
+                </span>
+                <ChevronUp size={14} className="component-pill-chevron" />
+              </button>
+              <div className="input-bottom-spacer" />
+              <button
+                className="seed-behavior-btn"
+                onClick={() => {
+                  const behaviors: Array<'fixed' | 'random' | 'increment' | 'decrement'> = ['random', 'increment', 'decrement', 'fixed'];
+                  const current = currentSession.seedBehavior ?? 'random';
+                  const idx = behaviors.indexOf(current);
+                  const next = behaviors[(idx + 1) % behaviors.length];
+                  setSeedBehavior(currentSession.id, next);
+                }}
+              >
+                <Shuffle size={11} />
+                <span>{{
+                  random: '随机', increment: '递增', decrement: '递减', fixed: '固定'
+                }[currentSession.seedBehavior ?? 'random']}</span>
+              </button>
+              <button
+                className="send-btn"
+                disabled={!selectedComponent || !promptText.trim()}
+                onClick={handleSend}
+              >
+                <ArrowUp size={18} />
+              </button>
             </div>
-          )}
-          <div className="input-row">
-            <button
-              className="input-btn"
-              onClick={() => setComponentPickerOpen((v) => !v)}
-            >
-              <ChevronUp size={16} />
-            </button>
-            <div className="input-field-wrapper">
-              <textarea
-                ref={textareaRef}
-                className="input-field"
-                placeholder="输入提示词..."
-                value={promptText}
-                onChange={handleTextareaChange}
-                onKeyDown={handleKeyDown}
-                rows={1}
-              />
-            </div>
-            <button
-              className="input-btn send-btn"
-              disabled={!selectedComponent || !promptText.trim()}
-              onClick={handleSend}
-            >
-              <Send size={16} />
-            </button>
           </div>
-
-          {currentSession && (
-            <div className="seed-display">
-              种子: {currentSession.lastSeed || '—'}
-            </div>
-          )}
+          <div className="seed-display">
+            种子: {currentSession.lastSeed || '—'}
+          </div>
         </footer>
       )}
 
