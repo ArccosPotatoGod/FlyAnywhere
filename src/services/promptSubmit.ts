@@ -30,7 +30,6 @@ export async function submitPromptToComfyUI(
       session.seedBehavior ?? 'random', session.lastSeed ?? 0,
       config.seedBlacklist ?? [],
     );
-    console.log('[promptSubmit]', JSON.stringify({ workflow, seed: newSeed, promptText, componentId: compId }));
     useSessionStore.getState().updateLastSeed(session.id, newSeed);
     const promptId = await postPrompt(workflow);
     return promptId;
