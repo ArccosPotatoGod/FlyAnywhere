@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Settings, Trash2, Plus, Edit2, Check, X, ChevronDown } from 'lucide-react';
+import { Settings, Plus, Edit2, Check, X, ChevronDown } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -14,7 +14,7 @@ export default function Sidebar({ onClose }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const isFavoritesPage = location.pathname === '/favorites';
-  const { sessions, currentSessionId, setCurrentSession, deleteSession } = useSessionStore();
+  const { sessions, currentSessionId, setCurrentSession, deleteSession, renameSession } = useSessionStore();
   const favFolders = useFavoriteStore((s) => s.folders);
   const createFolder = useFavoriteStore((s) => s.createFolder);
   const renameFolder = useFavoriteStore((s) => s.renameFolder);
@@ -28,9 +28,6 @@ export default function Sidebar({ onClose }: Props) {
     onClose();
   };
 
-  const handleDelete = (id: string, name: string) => {
-    setDeleteConfirm({ id, name });
-  };
   const confirmDelete = () => {
     if (deleteConfirm) {
       // Try folder delete first, then session delete
@@ -63,21 +60,18 @@ export default function Sidebar({ onClose }: Props) {
             <div className="sidebar-empty">暂无会话</div>
           ) : (
             sessions.map((session) => (
-              <div
+              <SidebarListItem
                 key={session.id}
-                className={`sidebar-item ${session.id === currentSessionId ? 'active' : ''}`}
+                item={{ id: session.id, name: session.displayName }}
+                editingId={editingId}
+                editName={editName}
+                onEdit={(id, name) => { setEditingId(id); setEditName(name); }}
+                onSave={() => { renameSession(session.id, editName); setEditingId(null); }}
+                onCancel={() => setEditingId(null)}
+                onDelete={(id, name) => setDeleteConfirm({ id, name })}
                 onClick={() => handleSelect(session.id)}
-              >
-                <div className="sidebar-item-content">
-                  <span className="sidebar-item-name">{session.displayName.slice(0, 30)}</span>
-                  <span className="sidebar-item-time">
-                    {new Date(session.updatedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-                <button className="sidebar-delete-btn" onClick={(e) => { e.stopPropagation(); handleDelete(session.id, session.displayName); }} title="删除会话">
-                  <Trash2 size={14} />
-                </button>
-              </div>
+                extra={<span className="sidebar-item-time">{new Date(session.updatedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>}
+              />
             ))
           )}
         </div>
@@ -166,8 +160,9 @@ function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, 
       {!collapsed && (
         <div className="sidebar-list sidebar-list-sm" ref={listRef}>
           {folders.map((f) => (
-            <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
+            <SidebarListItem key={f.id} item={{ id: f.id, name: f.name }} editingId={editingId} editName={editName}
               onEdit={onEdit} onSave={onSave} onCancel={onCancel} onDelete={onDelete} onClick={() => onFolderClick(f.id)}
+              showDefaultTag={f.isDefault}
             />
           ))}
         </div>
@@ -176,17 +171,19 @@ function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, 
   );
 }
 
-// Sub-component: editable sidebar folder item
-function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCancel, onDelete, onClick }: {
-  folder: { id: string; name: string; isDefault: boolean };
+// Sub-component: generic sidebar list item (used for sessions AND folders)
+function SidebarListItem({ item, editingId, editName, onEdit, onSave, onCancel, onDelete, onClick, showDefaultTag, extra }: {
+  item: { id: string; name: string };
   editingId: string | null; editName: string;
   onEdit: (id: string, name: string) => void;
   onSave: () => void;
   onCancel: () => void;
   onDelete: (id: string, name: string) => void;
   onClick: () => void;
+  showDefaultTag?: boolean;
+  extra?: React.ReactNode;
 }) {
-  const isEditing = editingId === folder.id;
+  const isEditing = editingId === item.id;
 
   if (isEditing) {
     return (
@@ -194,7 +191,7 @@ function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCanc
         <input
           className="sidebar-folder-input"
           value={editName}
-          onChange={(e) => onEdit(folder.id, e.target.value)}
+          onChange={(e) => onEdit(item.id, e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && onSave()}
           autoFocus
         />
@@ -208,15 +205,14 @@ function SidebarFolderItem({ folder, editingId, editName, onEdit, onSave, onCanc
     <div
       className="sidebar-item"
       onClick={onClick}
-      onContextMenu={(e) => { e.preventDefault(); if (!folder.isDefault) onDelete(folder.id, folder.name); }}
+      onContextMenu={(e) => { e.preventDefault(); onDelete(item.id, item.name); }}
     >
-      <span className="sidebar-item-name">{folder.name}</span>
-      {folder.isDefault && <span className="sidebar-default-tag">默认</span>}
-      {!folder.isDefault && (
-        <button className="sidebar-action-btn" onClick={(e) => { e.stopPropagation(); onEdit(folder.id, folder.name); }}>
-          <Edit2 size={12} />
-        </button>
-      )}
+      <span className="sidebar-item-name">{item.name}</span>
+      {showDefaultTag && <span className="sidebar-default-tag">默认</span>}
+      {extra}
+      <button className="sidebar-action-btn" onClick={(e) => { e.stopPropagation(); onEdit(item.id, item.name); }}>
+        <Edit2 size={12} />
+      </button>
     </div>
   );
 }
