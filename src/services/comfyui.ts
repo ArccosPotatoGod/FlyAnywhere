@@ -3,7 +3,7 @@ import type { AppConfig, WorkflowInfo, ComponentInfo } from '../types';
 import { useSessionStore } from '../store/sessionStore';
 
 // ===== Queue state types =====
-export interface QueueState {
+interface QueueState {
   queue_running: { prompt_id: string }[][];
   queue_pending: { prompt_id: string }[][];
 }
@@ -13,15 +13,6 @@ export interface QueueState {
 function getBaseUrl(): string {
   const { config } = useSessionStore.getState();
   return `http://${config.serverHost}:${config.serverPort}`;
-}
-
-export async function checkConnection(): Promise<boolean> {
-  try {
-    await axios.get(`${getBaseUrl()}/queue`, { timeout: 5000 });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export async function fetchWorkflows(): Promise<WorkflowInfo[]> {
@@ -61,10 +52,6 @@ export async function postPrompt(workflow: Record<string, unknown>): Promise<str
     client_id: 'fly_anytime',
   });
   return data.prompt_id as string;
-}
-
-export async function cancelTask(taskId: string): Promise<void> {
-  await axios.post(`${getBaseUrl()}/queue`, { delete: [taskId] });
 }
 
 /// Fetch execution result images from /history when WS executed event is missing
@@ -117,7 +104,7 @@ export async function fetchQueueState(): Promise<QueueState> {
 /// Filter component by blacklist/whitelist
 /// - Match any blacklist → excluded
 /// - Otherwise, match any whitelist → included (empty whitelist = all pass)
-export function componentPassesFilter(title: string, blacklist: string[], whitelist: string[]): boolean {
+function componentPassesFilter(title: string, blacklist: string[], whitelist: string[]): boolean {
   for (const pattern of blacklist) {
     try {
       if (new RegExp(pattern).test(title)) return false;

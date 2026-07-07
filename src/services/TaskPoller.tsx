@@ -1,16 +1,8 @@
 import { useEffect } from 'react';
 import { useTaskStore, useSessionStore } from '../store/sessionStore';
 import { fetchHistoryImages, fetchQueueState, getImageUrl } from './comfyui';
-import type { TaskGroup } from '../types';
+import { findGroup } from '../store/helpers';
 import { v4 as uuid } from 'uuid';
-
-function findGroup(tasks: Record<string, TaskGroup[]>, groupId: string): TaskGroup | undefined {
-  for (const sessionTasks of Object.values(tasks)) {
-    const found = sessionTasks.find((t) => t.id === groupId);
-    if (found) return found;
-  }
-  return undefined;
-}
 
 /// Renders nothing — just runs the polling setInterval for the global task queue
 export default function TaskPoller() {

@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Plus, Send, ChevronUp, Sparkles, RefreshCw, Shuffle } from 'lucide-react';
+import { Menu, Plus, Send, ChevronUp, Sparkles, Shuffle } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTaskStore } from '../../store/sessionStore';
-import { parseFillableComponents, getImageUrl, fetchHistoryImages, fetchQueueState } from '../../services/comfyui';
+import { parseFillableComponents } from '../../services/comfyui';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
-import type { WorkflowInfo, ComponentInfo, TaskGroup, TaskStatus } from '../../types';
+import type { WorkflowInfo, ComponentInfo, TaskGroup } from '../../types';
 import { v4 as uuid } from 'uuid';
 import Sidebar from '../sidebar/Sidebar';
 import WorkflowSelector from '../workflow_selector/WorkflowSelector';
 import StatusIcon from '../../components/StatusIcon';
+import PullToRefresh from '../../components/PullToRefresh';
+import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
+import { findGroup } from '../../store/helpers';
 import './ConversationPage.css';
 
 export default function ConversationPage() {
@@ -23,15 +26,6 @@ export default function ConversationPage() {
   );
   const addTask = useTaskStore((s) => s.addTask);
   const updateTask = useTaskStore((s) => s.updateTask);
-
-  // Helper: find a TaskGroup by id across all sessions
-  function findGroup(tasks: Record<string, TaskGroup[]>, groupId: string): TaskGroup | undefined {
-    for (const sessionTasks of Object.values(tasks)) {
-      const found = sessionTasks.find((t) => t.id === groupId);
-      if (found) return found;
-    }
-    return undefined;
-  }
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [workflowSheetOpen, setWorkflowSheetOpen] = useState(false);
@@ -60,51 +54,6 @@ export default function ConversationPage() {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   }, []);
-
-  // Manual refresh — check the global queue head
-  const refreshTask = useCallback(async (task: TaskGroup) => {
-    const store = useTaskStore.getState();
-    const head = store.queue[0];
-    if (!head) {
-      showToast('任务队列为空');
-      return;
-    }
-    try {
-      const images = await fetchHistoryImages(head.comfyuiTaskId);
-      if (images.length > 0) {
-        store.dequeue();
-        const newMsgs = [...task.messages, ...images.map((img) => ({
-          id: uuid(), kind: 'image' as const,
-          imagePath: getImageUrl(img.filename, img.subfolder, img.type),
-          filename: img.filename, timestamp: Date.now(),
-        }))];
-        useTaskStore.getState().updateTask(head.groupId, {
-          messages: newMsgs,
-          status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
-          completedAt: useTaskStore.getState().queue.length === 0 ? Date.now() : null,
-        });
-        showToast('图片已取回');
-        return;
-      }
-
-      const queueState = await fetchQueueState();
-      const activeIds = new Set<string>();
-      for (const list of [queueState.queue_running, queueState.queue_pending]) {
-        for (const batch of list) {
-          for (const item of batch) {
-            if (item.prompt_id) activeIds.add(item.prompt_id);
-          }
-        }
-      }
-      if (activeIds.has(head.comfyuiTaskId)) {
-        showToast('任务在队列中');
-      } else {
-        showToast('任务不在 ComfyUI 队列中');
-      }
-    } catch {
-      showToast('刷新失败，请检查网络');
-    }
-  }, [showToast]);
 
   // Expose overlay state for back-button handling
   useEffect(() => {
@@ -221,6 +170,31 @@ export default function ConversationPage() {
       </header>
 
       {/* Body */}
+      <PullToRefresh
+        onRefresh={async () => {
+          const store = useTaskStore.getState();
+          const head = store.queue[0];
+          if (!head) { showToast('任务队列为空'); return; }
+          const images = await fetchHistoryImages(head.comfyuiTaskId);
+          if (images.length > 0) {
+            store.dequeue();
+            const group = findGroup(store.tasks, head.groupId);
+            const newMsgs = [...(group?.messages ?? []), ...images.map((img) => ({
+              id: uuid(), kind: 'image' as const,
+              imagePath: getImageUrl(img.filename, img.subfolder, img.type),
+              filename: img.filename, timestamp: Date.now(),
+            }))];
+            useTaskStore.getState().updateTask(head.groupId, {
+              messages: newMsgs,
+              status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
+              completedAt: useTaskStore.getState().queue.length === 0 ? Date.now() : null,
+            });
+            showToast('图片已取回');
+          } else {
+            showToast('暂无新结果');
+          }
+        }}
+      >
       <main
         className="conversation-body"
         ref={bodyRef}
@@ -250,22 +224,13 @@ export default function ConversationPage() {
                   <span className="task-text">{task.promptText}</span>
                   <span className="task-meta">{task.componentTitle}</span>
                 </div>
-                <button
-                  className="task-refresh-btn"
-                  title="刷新"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    refreshTask(task);
-                  }}
-                >
-                  <RefreshCw size={14} />
-                </button>
                 <ChevronUp size={16} style={{ transform: 'rotate(90deg)', opacity: 0.3 }} />
               </div>
             ))}
           </div>
         )}
       </main>
+      </PullToRefresh>
 
       {/* Input Area */}
       {currentSession && (

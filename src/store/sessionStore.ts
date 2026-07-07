@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Session, TaskGroup, AppConfig, SeedBehavior } from '../types';
+import type { Session, TaskGroup, AppConfig, SeedBehavior, QueueEntry } from '../types';
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
 import { registerStorageKey, backupToPreferences } from './storage';
@@ -142,13 +142,10 @@ export const useSessionStore = create<SessionState>()(
 
 // ===== Task Store =====
 
-type QueueEntry = { comfyuiTaskId: string; groupId: string };
-
 interface TaskState {
   tasks: Record<string, TaskGroup[]>;
   /// Global FIFO queue of ComfyUI tasks pending completion
   queue: QueueEntry[];
-  getSessionTasks: (sessionId: string) => TaskGroup[];
   addTask: (sessionId: string, task: TaskGroup) => void;
   updateTask: (taskId: string, updates: Partial<TaskGroup>) => void;
   deleteTasksBySession: (sessionId: string) => void;
@@ -165,11 +162,6 @@ export const useTaskStore = create<TaskState>()(
     (set, get) => ({
       tasks: {},
       queue: [],
-
-      getSessionTasks: (sessionId) => {
-        const t = get().tasks[sessionId];
-        return t ? t.slice().sort((a, b) => b.createdAt - a.createdAt) : [];
-      },
 
       addTask: (sessionId, task) => {
         set((s) => {

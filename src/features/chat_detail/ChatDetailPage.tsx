@@ -4,7 +4,10 @@ import { ArrowLeft, Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { useTaskStore } from '../../store/sessionStore';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
+import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
+import { v4 as uuid } from 'uuid';
 import StatusIcon from '../../components/StatusIcon';
+import PullToRefresh from '../../components/PullToRefresh';
 import type { TaskGroup } from '../../types';
 import './ChatDetailPage.css';
 
@@ -105,6 +108,30 @@ export default function ChatDetailPage() {
         <span className="chat-detail-title">{task.promptText.slice(0, 30)}</span>
       </header>
 
+      <PullToRefresh
+        onRefresh={async () => {
+          const store = useTaskStore.getState();
+          const head = store.queue[0];
+          if (!head) { showToast('任务队列为空'); return; }
+          const images = await fetchHistoryImages(head.comfyuiTaskId);
+          if (images.length > 0) {
+            store.dequeue();
+            const msgs = [...(task?.messages ?? []), ...images.map((img) => ({
+              id: uuid(), kind: 'image' as const,
+              imagePath: getImageUrl(img.filename, img.subfolder, img.type),
+              filename: img.filename, timestamp: Date.now(),
+            }))];
+            useTaskStore.getState().updateTask(head.groupId, {
+              messages: msgs,
+              status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
+              completedAt: useTaskStore.getState().queue.length === 0 ? Date.now() : null,
+            });
+            showToast('图片已取回');
+          } else {
+            showToast('暂无新结果');
+          }
+        }}
+      >
       <main className="chat-detail-body" ref={bodyRef}>
         <div className="chat-time">{time}</div>
 
@@ -161,6 +188,7 @@ export default function ChatDetailPage() {
           </div>
         )}
       </main>
+      </PullToRefresh>
 
       <footer className="chat-detail-footer">
         <button className="continue-generate-btn" onClick={handleContinueGenerate}>

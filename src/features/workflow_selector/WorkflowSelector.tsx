@@ -17,8 +17,6 @@ export default function WorkflowSelector({ onSelect, onClose }: Props) {
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState('');
   const mounted = useRef(true);
-  const fileInput = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
     mounted.current = true;
     fetchWorkflows()

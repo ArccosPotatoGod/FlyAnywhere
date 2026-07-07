@@ -1,14 +1,6 @@
 // ===== Task Status =====
 export type TaskStatus = 'queued' | 'loading' | 'success' | 'timeout' | 'failed';
 
-export function isTerminal(status: TaskStatus): boolean {
-  return status === 'success' || status === 'timeout' || status === 'failed';
-}
-
-export function isInProgress(status: TaskStatus): boolean {
-  return status === 'queued' || status === 'loading';
-}
-
 // ===== Data Models =====
 export type SeedBehavior = 'fixed' | 'random' | 'increment' | 'decrement';
 
