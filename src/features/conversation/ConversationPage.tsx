@@ -99,11 +99,14 @@ export default function ConversationPage() {
   const handleSelectWorkflow = async (workflow: WorkflowInfo) => {
     setWorkflowSheetOpen(false);
     const rawJson = (workflow.rawJson ?? {}) as Record<string, unknown>;
-    createSession(workflow.id, workflow.name, rawJson);
+    const session = createSession(workflow.id, workflow.name, rawJson);
     const comps = parseFillableComponents(rawJson, config.componentBlacklist, config.componentWhitelist);
     setComponents(comps);
-    if (comps.length > 0) setSelectedComponent(comps[0]);
-    showToast('会话已创建');
+    if (comps.length > 0) {
+      setSelectedComponent(comps[0]);
+      // Also persist to store — submitPromptToComfyUI reads from store, not React state
+      persistComponent(session.id, comps[0]);
+    }
   };
 
   // Auto-grow textarea

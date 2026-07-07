@@ -24,6 +24,7 @@ export async function submitPromptToComfyUI(
       return null;
     }
     const compId = useSessionStore.getState().selectedComponents[session.id]?.id ?? '';
+    console.log('[prompt]', promptText);
     const { config } = useSessionStore.getState();
     const { workflow, newSeed } = buildPrompt(
       rawWorkflow, compId, promptText,

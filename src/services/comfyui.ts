@@ -47,6 +47,7 @@ export async function fetchWorkflowContent(filename: string): Promise<Record<str
 }
 
 export async function postPrompt(workflow: Record<string, unknown>): Promise<string> {
+  console.log('[postPrompt]', JSON.stringify(workflow));
   const { data } = await axios.post(`${getBaseUrl()}/prompt`, {
     prompt: workflow,
     client_id: 'fly_anytime',
