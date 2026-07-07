@@ -13,13 +13,14 @@
   display: flex; align-items: center; justify-content: space-between;
 }
 .sidebar-add-session-btn {
-  width: 28px; height: 28px; border-radius: var(--radius-sm);
-  border: none; background: transparent; color: var(--text-secondary);
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-  -webkit-tap-highlight-color: transparent; font-size: 20px;
-  transition: background var(--anim-fast), color var(--anim-fast);
+  width: 28px; height: 28px; border-radius: var(--radius-full);
+  border: 1.5px dashed var(--divider); background: transparent;
+  color: var(--text-secondary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent; font-size: 16px;
+  transition: border-color var(--anim-fast), color var(--anim-fast), background var(--anim-fast);
 }
-.sidebar-add-session-btn:active { background: var(--divider); color: var(--text); }
+.sidebar-add-session-btn:active { border-color: var(--primary); color: var(--primary); background: var(--sidebar-selected); }
 .sidebar-header h2 { font-size: 18px; font-weight: 700; }
 .sidebar-subtitle { font-size: 12px; color: var(--text-secondary); }
 .sidebar-list {
