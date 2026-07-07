@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Settings, Trash2, Plus, Edit2, Check, X, ChevronDown } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
@@ -84,7 +84,7 @@ export default function Sidebar({ onClose, tab, onTabChange }: Props) {
           onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
           onCancel={() => setEditingId(null)}
           onDelete={(id) => deleteFolder(id)}
-          onAdd={() => { createFolder('conversation'); if (onTabChange) onTabChange('conversation'); }}
+          onAdd={() => { const f = createFolder('conversation'); if (onTabChange) onTabChange('conversation'); return f; }}
           onFolderClick={() => { onClose(); if (onTabChange) onTabChange('conversation'); navigate('/favorites'); }}
         />
         <FolderListGroup
@@ -95,7 +95,7 @@ export default function Sidebar({ onClose, tab, onTabChange }: Props) {
           onSave={() => { renameFolder(editingId!, editName); setEditingId(null); }}
           onCancel={() => setEditingId(null)}
           onDelete={(id) => deleteFolder(id)}
-          onAdd={() => { createFolder('image'); if (onTabChange) onTabChange('image'); }}
+          onAdd={() => { const f = createFolder('image'); if (onTabChange) onTabChange('image'); return f; }}
           onFolderClick={() => { onClose(); if (onTabChange) onTabChange('image'); navigate('/favorites'); }}
         />
       </div>
@@ -117,21 +117,36 @@ function FolderListGroup({ title, folders, editingId, editName, onEdit, onSave, 
   folders: { id: string; name: string; isDefault: boolean }[];
   editingId: string | null; editName: string;
   onEdit: (id: string, name: string) => void; onSave: () => void; onCancel: () => void;
-  onDelete: (id: string) => void; onAdd: () => void; onFolderClick: () => void;
+  onDelete: (id: string) => void; onAdd: () => { id: string; name: string } | null; onFolderClick: () => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleAdd = () => {
+    const folder = onAdd();
+    if (folder) {
+      setCollapsed(false);
+      setTimeout(() => {
+        onEdit(folder.id, folder.name);
+        if (listRef.current) {
+          listRef.current.scrollTop = listRef.current.scrollHeight;
+        }
+      }, 50);
+    }
+  };
 
   return (
     <div className="folder-list-group">
       <div className="folder-list-header" onClick={() => setCollapsed(!collapsed)}>
         <ChevronDown size={14} className={`folder-list-arrow ${collapsed ? 'collapsed' : ''}`} />
-        <span>{title}</span>
-        <button className="sidebar-add-btn" onClick={(e) => { e.stopPropagation(); onAdd(); }}>
+        <span className="folder-list-title">{title}</span>
+        <div className="folder-list-spacer" />
+        <button className="sidebar-add-btn" onClick={(e) => { e.stopPropagation(); handleAdd(); }}>
           <Plus size={14} />
         </button>
       </div>
       {!collapsed && (
-        <div className="sidebar-list sidebar-list-sm">
+        <div className="sidebar-list sidebar-list-sm" ref={listRef}>
           {folders.map((f) => (
             <SidebarFolderItem key={f.id} folder={f} editingId={editingId} editName={editName}
               onEdit={onEdit} onSave={onSave} onCancel={onCancel} onDelete={onDelete} onClick={onFolderClick}
