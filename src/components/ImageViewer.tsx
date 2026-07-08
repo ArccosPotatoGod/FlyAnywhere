@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import CachedImage from './CachedImage';
 
 interface ImageItem {
   imagePath: string;
@@ -155,7 +156,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       }}>
         {prev && (
           <div style={{ position: 'absolute', left: 0, width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <img src={prev.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+            <CachedImage src={prev.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
           </div>
         )}
         <div style={{

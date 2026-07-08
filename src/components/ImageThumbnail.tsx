@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import CachedImage from './CachedImage';
 
 interface Props {
   src: string;
@@ -13,11 +14,10 @@ interface Props {
 export default function ImageThumbnail({ src, filename, favorited, onFavorite, onClick, width, height }: Props) {
   return (
     <div className="image-thumb" style={{ width: width ?? '100%', height: height ?? 'auto', position: 'relative' }}>
-      <img
+      <CachedImage
         src={src}
         alt={filename}
         className="image-thumb-img"
-        loading="lazy"
         onClick={onClick}
       />
       <button

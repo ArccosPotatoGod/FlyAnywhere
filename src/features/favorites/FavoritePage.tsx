@@ -6,6 +6,7 @@ import { useTaskStore } from '../../store/sessionStore';
 import { useSessionStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
 import ImageViewer from '../../components/ImageViewer';
+import CachedImage from '../../components/CachedImage';
 import './FavoritePage.css';
 
 // Non-persisted memory: which folder was open when the user left
@@ -104,7 +105,7 @@ export default function FavoritePage() {
           <div className="image-grid" style={{ gridTemplateColumns: `repeat(${imageColumns}, 1fr)` }}>
             {favImages.map((img: any) => (
               <div key={img.id} className="image-thumb" style={{ position: 'relative' }}>
-                <img src={img.imagePath} alt={img.filename} className="image-thumb-img" loading="lazy" onClick={() => setViewerIndex(favImages.findIndex((m: any) => m.id === img.id))} />
+                <CachedImage src={img.imagePath} alt={img.filename} className="image-thumb-img" onClick={() => setViewerIndex(favImages.findIndex((m: any) => m.id === img.id))} />
                 <button className="image-thumb-star favorited" onClick={(e) => { e.stopPropagation(); useFavoriteStore.getState().removeEntry(img.id); }}>
                   <Star size={16} fill="#f5a623" color="#f5a623" />
                 </button>
