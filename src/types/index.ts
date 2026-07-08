@@ -36,6 +36,7 @@ export interface TaskGroup {
 export interface QueueEntry {
   comfyuiTaskId: string;
   groupId: string;
+  enqueuedAt: number;
 }
 
 // ===== Favorites =====

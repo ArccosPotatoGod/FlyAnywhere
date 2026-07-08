@@ -64,7 +64,7 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
     // 3. Timeout
     if (cycle <= 1) return 'idle';
     const group = findGroup(useTaskStore.getState().tasks, head.groupId);
-    if (group && timeoutMs > 0 && (now - group.createdAt) > timeoutMs) {
+    if (group && timeoutMs > 0 && (now - head.enqueuedAt) > timeoutMs) {
       store.dequeue();
       const newMsgs = [...group.messages, { id: uuid(), kind: 'text' as const, text: '生成超时', timestamp: now }];
       useTaskStore.getState().updateTask(head.groupId, {

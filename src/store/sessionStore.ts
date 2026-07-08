@@ -248,13 +248,13 @@ export const useTaskStore = create<TaskState>()(
             // Migrate old per-conversation queue to global queue
             if (old.uncompletedComfyuiTaskIds && old.uncompletedComfyuiTaskIds.length > 0) {
               for (const tid of old.uncompletedComfyuiTaskIds) {
-                globalQueue.push({ comfyuiTaskId: tid, groupId: old.id as string });
+                globalQueue.push({ comfyuiTaskId: tid, groupId: old.id as string, enqueuedAt: Date.now() });
               }
             } else if (old.comfyuiTaskId && !old.uncompletedComfyuiTaskIds && (old.status === 'queued' || old.status === 'loading')) {
               // Legacy single task
               const wasRunning = old.status === 'queued' || old.status === 'loading';
               if (wasRunning) {
-                globalQueue.push({ comfyuiTaskId: old.comfyuiTaskId, groupId: old.id as string });
+                globalQueue.push({ comfyuiTaskId: old.comfyuiTaskId, groupId: old.id as string, enqueuedAt: Date.now() });
               }
             }
             // Migrate images/errorMessage → messages

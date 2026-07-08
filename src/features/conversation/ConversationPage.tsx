@@ -139,7 +139,7 @@ export default function ConversationPage() {
 
     const promptId = await submitPromptToComfyUI(currentSession.id, promptText.trim(), groupId);
     if (promptId) {
-      useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId });
+      useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId, enqueuedAt: Date.now() });
     }
   };
 

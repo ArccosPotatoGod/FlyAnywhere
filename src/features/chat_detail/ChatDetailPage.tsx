@@ -34,7 +34,7 @@ export default function ChatDetailPage() {
     if (!task || !groupId) return;
     const promptId = await submitPromptToComfyUI(task.sessionId, task.promptText, groupId);
     if (promptId) {
-      useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId });
+      useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId, enqueuedAt: Date.now() });
       useTaskStore.getState().updateTask(groupId, { status: 'queued' });
       setTimeout(() => {
         bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
