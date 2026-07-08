@@ -8,11 +8,20 @@ import StatusIcon from '../../components/StatusIcon';
 import ImageViewer from '../../components/ImageViewer';
 import './FavoritePage.css';
 
+// Non-persisted memory: which folder was open when the user left
+let lastFavoritesFolder = '';
+
 export default function FavoritePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const defaultImgId = useFavoriteStore((s) => s.folders.find((f) => f.type === 'image' && f.isDefault)?.id ?? '');
-  const folderId = searchParams.get('folder') || defaultImgId;
+  const urlFolder = searchParams.get('folder');
+  const folderId = urlFolder || lastFavoritesFolder || defaultImgId;
+
+  // Remember this folder on unmount
+  useEffect(() => {
+    return () => { lastFavoritesFolder = folderId; };
+  }, [folderId]);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
