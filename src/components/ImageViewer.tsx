@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
@@ -23,8 +23,12 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const swipeDir = useRef<'h' | 'v' | null>(null);
   const didMove = useRef(false);
 
+  if (!images[index]) return null;
+
+  const vw = window.innerWidth;
+  const prev = index > 0 ? images[index - 1] : null;
   const current = images[index];
-  if (!current) return null;
+  const next = index < images.length - 1 ? images[index + 1] : null;
 
   const handleDownload = async () => {
     try {
@@ -33,7 +37,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       const blob = await resp.blob();
       const base64 = await new Promise<string>((resolve, reject) => {
         const r = new FileReader();
-        r.onloadend = () => { const s = r.result as string; const c = s.indexOf(','); resolve(c >= 0 ? s.slice(c + 1) : s); };
+        r.onloadend = () => { const s = r.result as string; resolve(s.slice(s.indexOf(',') + 1)); };
         r.onerror = reject;
         r.readAsDataURL(blob);
       });
@@ -44,14 +48,16 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     }
   };
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+  const onTouchStart = (e: React.TouchEvent) => {
+    e.stopPropagation();
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
     swipeDir.current = null;
     didMove.current = false;
-  }, []);
+  };
 
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+  const onTouchMove = (e: React.TouchEvent) => {
+    e.stopPropagation();
     const dx = e.touches[0].clientX - touchStartX.current;
     const dy = e.touches[0].clientY - touchStartY.current;
 
@@ -63,24 +69,18 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     if (swipeDir.current === 'h') {
       const atStart = index === 0 && dx > 0;
       const atEnd = index === images.length - 1 && dx < 0;
-      if (atStart || atEnd) {
-        setSwipeOffset(Math.sign(dx) * Math.pow(Math.abs(dx), 0.7) * 2);
-      } else {
-        setSwipeOffset(dx);
-      }
+      setSwipeOffset(atStart || atEnd ? Math.sign(dx) * Math.pow(Math.abs(dx), 0.7) * 2 : dx);
     } else {
       setVerticalOffset(dy > 0 ? dy * 0.7 : dy * 0.2);
     }
-  }, [index, images.length]);
+  };
 
-  const handleTouchEnd = useCallback(() => {
+  const onTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation();
     const threshold = 60;
     if (swipeDir.current === 'h') {
-      if (swipeOffset < -threshold && index < images.length - 1) {
-        setIndex(index + 1);
-      } else if (swipeOffset > threshold && index > 0) {
-        setIndex(index - 1);
-      }
+      if (swipeOffset < -threshold && index < images.length - 1) setIndex(index + 1);
+      else if (swipeOffset > threshold && index > 0) setIndex(index - 1);
       setSwipeOffset(0);
     } else if (swipeDir.current === 'v') {
       if (verticalOffset > 100) onClose();
@@ -89,59 +89,46 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       onClose();
     }
     swipeDir.current = null;
-  }, [index, swipeOffset, verticalOffset, images.length, onClose]);
+  };
 
-  const handleOverlayClick = (e: React.MouseEvent) => {
+  const onClickBg = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (e.target === e.currentTarget) onClose();
   };
 
-  const handleTouchEndWrapper = useCallback((e: React.TouchEvent) => {
-    e.stopPropagation();
-    handleTouchEnd();
-  }, [handleTouchEnd]);
+  const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
+  const animate = swipeOffset === 0 && verticalOffset === 0;
 
   return (
-    <div
-      className="image-viewer-overlay"
-      onClick={handleOverlayClick}
-      onTouchStart={(e) => { e.stopPropagation(); handleTouchStart(e); }}
-      onTouchMove={(e) => { e.stopPropagation(); handleTouchMove(e); }}
-      onTouchEnd={handleTouchEndWrapper}
-    >
+    <div className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       <div style={{
-        display: 'flex',
-        flexDirection: 'row',
-        width: `${images.length * 100}vw`,
-        transform: `translateX(${swipeOffset - index * window.innerWidth}px)`,
-        transition: swipeOffset === 0 ? 'transform 0.3s ease' : 'none',
-        alignItems: 'center',
+        position: 'absolute', top: 0, left: 0, width: '300vw', height: '100vh',
+        transform: `translateX(${swipeOffset - vw}px)`,
+        transition: animate ? 'transform 0.3s ease' : 'none',
       }}>
-        {images.map((img, i) => (
-          <div
-            key={img.imagePath}
-            style={{
-              width: '100vw', height: '100vh',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-              transform: i === index ? `translateY(${verticalOffset}px) scale(${Math.max(0.5, 1 - Math.abs(verticalOffset) / 800)})` : 'none',
-              transition: i === index && swipeOffset === 0 && verticalOffset === 0 ? 'transform 0.3s ease' : 'none',
-            }}
-          >
-            <img
-              src={img.imagePath}
-              alt=""
-              style={{
-                maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain',
-                pointerEvents: 'none', userSelect: 'none',
-              }}
-            />
+        {/* Previous */}
+        {prev && (
+          <div style={{ position: 'absolute', left: 0, width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img src={prev.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
           </div>
-        ))}
+        )}
+        {/* Current */}
+        <div style={{
+          position: 'absolute', left: '100vw', width: '100vw', height: '100vh',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transform: `translateY(${verticalOffset}px) scale(${scale})`,
+          transition: animate ? 'transform 0.3s ease' : 'none',
+        }}>
+          <img src={current.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+        </div>
+        {/* Next */}
+        {next && (
+          <div style={{ position: 'absolute', left: '200vw', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img src={next.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+          </div>
+        )}
       </div>
-      {images.length > 1 && (
-        <div className="image-viewer-counter">{index + 1} / {images.length}</div>
-      )}
+      {images.length > 1 && <div className="image-viewer-counter">{index + 1} / {images.length}</div>}
       <button className={`image-download-btn ${downloaded ? 'downloaded' : ''}`} onClick={(e) => { e.stopPropagation(); handleDownload(); }}>
         {downloaded ? <Check size={20} /> : <Download size={20} />}
       </button>
