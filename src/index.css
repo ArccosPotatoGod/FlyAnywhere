@@ -128,8 +128,15 @@ body {
   position: fixed; inset: 0; background: rgba(0,0,0,0.9);
   z-index: 200; overflow: hidden;
   -webkit-tap-highlight-color: transparent;
-  touch-action: none;
+  touch-action: pan-x;
   pointer-events: auto;
+}
+.image-viewer-track {
+  display: flex; width: 300vw; height: 100vh; margin-left: -100vw;
+}
+.image-viewer-slot {
+  width: 100vw; height: 100vh; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
 }
 .image-viewer-counter {
   position: fixed; bottom: calc(40px + env(safe-area-inset-bottom, 0px));
