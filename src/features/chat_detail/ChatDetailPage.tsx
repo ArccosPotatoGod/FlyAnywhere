@@ -1,7 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, Check } from 'lucide-react';
-import { Filesystem, Directory } from '@capacitor/filesystem';
+import { ArrowLeft } from 'lucide-react';
 import { useTaskStore } from '../../store/sessionStore';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
 import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
@@ -9,6 +8,7 @@ import { v4 as uuid } from 'uuid';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
 import ImageThumbnail from '../../components/ImageThumbnail';
+import ImageViewer from '../../components/ImageViewer';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import type { TaskGroup } from '../../types';
@@ -19,56 +19,15 @@ export default function ChatDetailPage() {
   const navigate = useNavigate();
   const { tasks } = useTaskStore();
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const [swipeOffset, setSwipeOffset] = useState(0);
-  const [verticalOffset, setVerticalOffset] = useState(0);
-  const [downloaded, setDownloaded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [imgFavPicker, setImgFavPicker] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isImgFavorited = useFavoriteStore((s) => s.isFavorited);
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-  const swipeDir = useRef<'h' | 'v' | null>(null);
-  const didMove = useRef(false);
-
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2500);
   }, []);
-
-  const handleDownload = useCallback(async (url: string, filename: string) => {
-    try {
-      setDownloaded(false);
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const result = reader.result as string;
-          const comma = result.indexOf(',');
-          resolve(comma >= 0 ? result.slice(comma + 1) : result);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-      await Filesystem.writeFile({
-        path: filename,
-        data: base64,
-        directory: Directory.Documents,
-        recursive: true,
-      });
-      setDownloaded(true);
-      showToast(`已保存: ${filename}`);
-    } catch {
-      try {
-        window.open(url, '_system');
-        showToast('已打开系统浏览器查看');
-      } catch {
-        showToast('保存失败，请检查存储权限');
-      }
-    }
-  }, [showToast]);
 
   // Continue generate — same prompt, new ComfyUI task added to queue
   const handleContinueGenerate = async () => {
@@ -121,74 +80,6 @@ export default function ChatDetailPage() {
     [task.messages]
   );
   const currentImage = viewerIndex !== null ? imageMessages[viewerIndex] : null;
-
-  // Swipe handlers
-  const handleViewerTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-    swipeDir.current = null;
-  }, []);
-
-  const handleViewerTouchMove = useCallback((e: React.TouchEvent) => {
-    if (viewerIndex === null) return;
-    const dx = e.touches[0].clientX - touchStartX.current;
-    const dy = e.touches[0].clientY - touchStartY.current;
-
-    // Determine swipe direction on first significant move
-    if (swipeDir.current === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-      swipeDir.current = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-      didMove.current = true;
-    }
-
-    if (swipeDir.current === 'h') {
-      // Horizontal: navigate images
-      const atStart = viewerIndex === 0 && dx > 0;
-      const atEnd = viewerIndex === imageMessages.length - 1 && dx < 0;
-      if (atStart || atEnd) {
-        setSwipeOffset(Math.sign(dx) * Math.pow(Math.abs(dx), 0.7) * 3);
-      } else {
-        setSwipeOffset(dx);
-      }
-    } else {
-      // Vertical: dismiss with shrink
-      const damped = dy > 0 ? dy * 0.8 : dy * 0.3;
-      setVerticalOffset(damped);
-    }
-  }, [viewerIndex, imageMessages.length]);
-
-  const handleViewerTouchEnd = useCallback(() => {
-    if (viewerIndex === null) return;
-    const threshold = 80;
-
-    if (swipeDir.current === 'h') {
-      if (swipeOffset < -threshold && viewerIndex < imageMessages.length - 1) {
-        setViewerIndex(viewerIndex + 1);
-      } else if (swipeOffset > threshold && viewerIndex > 0) {
-        setViewerIndex(viewerIndex - 1);
-      }
-      setSwipeOffset(0);
-    } else if (swipeDir.current === 'v') {
-      if (verticalOffset > 120) {
-        // Dismiss
-        setViewerIndex(null);
-      }
-      setVerticalOffset(0);
-    } else if (!didMove.current) {
-      // Tap (no significant move) — close
-      setViewerIndex(null);
-    }
-    swipeDir.current = null;
-    didMove.current = false;
-  }, [viewerIndex, swipeOffset, verticalOffset, imageMessages.length]);
-
-  const closeViewer = useCallback(() => {
-    if (!didMove.current) {
-      setViewerIndex(null);
-    }
-    setSwipeOffset(0);
-    setVerticalOffset(0);
-    didMove.current = false;
-  }, []);
 
   return (
     <div className="chat-detail-page">
@@ -287,38 +178,12 @@ export default function ChatDetailPage() {
         </button>
       </footer>
 
-      {currentImage && (
-        <div
-          className="image-viewer-overlay"
-          onClick={closeViewer}
-          onTouchStart={handleViewerTouchStart}
-          onTouchMove={handleViewerTouchMove}
-          onTouchEnd={handleViewerTouchEnd}
-        >
-          <img
-            src={currentImage.imagePath}
-            alt="preview"
-            className="image-viewer-img"
-            style={{
-              transform: `translateX(${swipeOffset}px) translateY(${verticalOffset}px) scale(${Math.max(0.5, 1 - Math.abs(verticalOffset) / 800)})`,
-              transition: swipeOffset === 0 && verticalOffset === 0 ? 'transform 0.3s ease' : 'none',
-            }}
-          />
-          {imageMessages.length > 1 && (
-            <div className="image-viewer-counter">
-              {viewerIndex! + 1} / {imageMessages.length}
-            </div>
-          )}
-          <button
-            className={`image-download-btn ${downloaded ? 'downloaded' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDownload(currentImage.imagePath, currentImage.filename ?? 'image.png');
-            }}
-          >
-            {downloaded ? <Check size={20} /> : <Download size={20} />}
-          </button>
-        </div>
+      {viewerIndex !== null && (
+        <ImageViewer
+          images={imageMessages.map((m) => ({ imagePath: m.imagePath, filename: m.filename ?? 'image.png' }))}
+          initialIndex={viewerIndex}
+          onClose={() => setViewerIndex(null)}
+        />
       )}
 
       {toast && <div className="image-viewer-toast">{toast}</div>}

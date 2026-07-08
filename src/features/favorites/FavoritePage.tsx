@@ -5,6 +5,7 @@ import { useFavoriteStore } from '../../store/favoriteStore';
 import { useTaskStore } from '../../store/sessionStore';
 import { useSessionStore } from '../../store/sessionStore';
 import StatusIcon from '../../components/StatusIcon';
+import ImageViewer from '../../components/ImageViewer';
 import './FavoritePage.css';
 
 export default function FavoritePage() {
@@ -117,12 +118,11 @@ export default function FavoritePage() {
       </main>
 
       {viewerIndex !== null && (
-        <div className="image-viewer-overlay" onClick={() => setViewerIndex(null)}>
-          <img src={favImages[viewerIndex]?.imagePath} alt="preview" className="image-viewer-img" />
-          <div style={{ position: 'fixed', top: 40, left: '50%', transform: 'translateX(-50%)', color: '#fff', zIndex: 201, fontSize: 14 }}>
-            {viewerIndex + 1} / {favImages.length}
-          </div>
-        </div>
+        <ImageViewer
+          images={favImages.map((img: any) => ({ imagePath: img.imagePath, filename: img.filename }))}
+          initialIndex={viewerIndex}
+          onClose={() => setViewerIndex(null)}
+        />
       )}
     </div>
   );
