@@ -54,16 +54,18 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
 
   const onTouchStart = (e: React.TouchEvent) => {
     e.stopPropagation();
-    if (locked.current) return;
-    touching.current = true;
+    // Always record position even if locked (prevents stale coordinates on unlock)
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
+    if (locked.current) return;
+    touching.current = true;
     swipeDir.current = null;
     didMove.current = false;
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
     e.stopPropagation();
+    if (locked.current) return;
     const dx = e.touches[0].clientX - touchStartX.current;
     const dy = e.touches[0].clientY - touchStartY.current;
 
@@ -83,6 +85,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
 
   const onTouchEnd = (e: React.TouchEvent) => {
     e.stopPropagation();
+    if (locked.current) { swipeDir.current = null; return; }
     const threshold = 60;
     const vw = window.innerWidth;
     if (swipeDir.current === 'h') {
@@ -90,6 +93,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
         locked.current = true;
         setSwipeOffset(-vw);
         setTimeout(() => {
+          if (index >= images.length - 1) { locked.current = false; return; }
           skipTransition.current = true;
           setIndex((i) => i + 1);
           setSwipeOffset(0);
@@ -99,6 +103,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
         locked.current = true;
         setSwipeOffset(vw);
         setTimeout(() => {
+          if (index <= 0) { locked.current = false; return; }
           skipTransition.current = true;
           setIndex((i) => i - 1);
           setSwipeOffset(0);
