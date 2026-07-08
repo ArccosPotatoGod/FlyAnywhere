@@ -12,8 +12,7 @@ import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
-import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
-import { findGroup } from '../../store/helpers';
+import { pollHeadTask } from '../../services/pollQueue';
 import './ConversationPage.css';
 
 export default function ConversationPage() {
@@ -163,27 +162,10 @@ export default function ConversationPage() {
           }
         }}
         onRefresh={async () => {
-          const store = useTaskStore.getState();
-          const head = store.queue[0];
-          if (!head) { showToast('任务队列为空'); return; }
-          const images = await fetchHistoryImages(head.comfyuiTaskId);
-          if (images.length > 0) {
-            store.dequeue();
-            const group = findGroup(store.tasks, head.groupId);
-            const newMsgs = [...(group?.messages ?? []), ...images.map((img) => ({
-              id: uuid(), kind: 'image' as const,
-              imagePath: getImageUrl(img.filename, img.subfolder, img.type),
-              filename: img.filename, timestamp: Date.now(),
-            }))];
-            useTaskStore.getState().updateTask(head.groupId, {
-              messages: newMsgs,
-              status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
-              completedAt: useTaskStore.getState().queue.length === 0 ? Date.now() : null,
-            });
-            showToast('图片已取回');
-          } else {
-            showToast('暂无新结果');
-          }
+          const result = await pollHeadTask(config.timeoutMinutes, 99);
+          if (result === 'idle') showToast('暂无新结果');
+          else if (result === 'completed') showToast('图片已取回');
+          else if (result === 'error') showToast('刷新失败');
         }}
       >
       <main className="conversation-body">

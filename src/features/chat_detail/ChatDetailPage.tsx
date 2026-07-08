@@ -1,10 +1,9 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { useTaskStore } from '../../store/sessionStore';
+import { useTaskStore, useSessionStore } from '../../store/sessionStore';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
-import { fetchHistoryImages, getImageUrl } from '../../services/comfyui';
-import { v4 as uuid } from 'uuid';
+import { pollHeadTask } from '../../services/pollQueue';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
 import ImageThumbnail from '../../components/ImageThumbnail';
@@ -18,6 +17,7 @@ export default function ChatDetailPage() {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
   const { tasks } = useTaskStore();
+  const config = useSessionStore((s) => s.config);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [imgFavPicker, setImgFavPicker] = useState<string | null>(null);
@@ -91,26 +91,10 @@ export default function ChatDetailPage() {
       <PullToRefresh
         scrollRef={bodyRef}
         onRefresh={async () => {
-          const store = useTaskStore.getState();
-          const head = store.queue[0];
-          if (!head) { showToast('任务队列为空'); return; }
-          const images = await fetchHistoryImages(head.comfyuiTaskId);
-          if (images.length > 0) {
-            store.dequeue();
-            const msgs = [...(task?.messages ?? []), ...images.map((img) => ({
-              id: uuid(), kind: 'image' as const,
-              imagePath: getImageUrl(img.filename, img.subfolder, img.type),
-              filename: img.filename, timestamp: Date.now(),
-            }))];
-            useTaskStore.getState().updateTask(head.groupId, {
-              messages: msgs,
-              status: useTaskStore.getState().queue.length === 0 ? 'success' : 'queued',
-              completedAt: useTaskStore.getState().queue.length === 0 ? Date.now() : null,
-            });
-            showToast('图片已取回');
-          } else {
-            showToast('暂无新结果');
-          }
+          const result = await pollHeadTask(config.timeoutMinutes, 99);
+          if (result === 'idle') showToast('暂无新结果');
+          else if (result === 'completed') showToast('图片已取回');
+          else if (result === 'error') showToast('刷新失败');
         }}
       >
       <main className="chat-detail-body">
