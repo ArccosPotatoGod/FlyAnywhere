@@ -13,15 +13,6 @@ interface Props {
   onClose: () => void;
 }
 
-/// Get images around the current index for carousel effect
-function getVisibleImages(images: ImageItem[], index: number) {
-  const result: { image: ImageItem; position: number }[] = [];
-  result.push({ image: images[index], position: 0 });
-  if (index > 0) result.push({ image: images[index - 1], position: -1 });
-  if (index < images.length - 1) result.push({ image: images[index + 1], position: 1 });
-  return result;
-}
-
 export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const [index, setIndex] = useState(initialIndex);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -31,11 +22,9 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const touchStartY = useRef(0);
   const swipeDir = useRef<'h' | 'v' | null>(null);
   const didMove = useRef(false);
-  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 375;
 
   const current = images[index];
   if (!current) return null;
-  const visibleImages = getVisibleImages(images, index);
 
   const handleDownload = async () => {
     try {
@@ -66,7 +55,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     const dx = e.touches[0].clientX - touchStartX.current;
     const dy = e.touches[0].clientY - touchStartY.current;
 
-    if (swipeDir.current === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+    if (swipeDir.current === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
       swipeDir.current = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
       didMove.current = true;
     }
@@ -75,17 +64,17 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       const atStart = index === 0 && dx > 0;
       const atEnd = index === images.length - 1 && dx < 0;
       if (atStart || atEnd) {
-        setSwipeOffset(Math.sign(dx) * Math.pow(Math.abs(dx), 0.7) * 3);
+        setSwipeOffset(Math.sign(dx) * Math.pow(Math.abs(dx), 0.7) * 2);
       } else {
         setSwipeOffset(dx);
       }
     } else {
-      setVerticalOffset(dy > 0 ? dy * 0.8 : dy * 0.3);
+      setVerticalOffset(dy > 0 ? dy * 0.7 : dy * 0.2);
     }
   }, [index, images.length]);
 
   const handleTouchEnd = useCallback(() => {
-    const threshold = 80;
+    const threshold = 60;
     if (swipeDir.current === 'h') {
       if (swipeOffset < -threshold && index < images.length - 1) {
         setIndex(index + 1);
@@ -94,7 +83,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       }
       setSwipeOffset(0);
     } else if (swipeDir.current === 'v') {
-      if (verticalOffset > 120) onClose();
+      if (verticalOffset > 100) onClose();
       setVerticalOffset(0);
     } else if (!didMove.current) {
       onClose();
@@ -102,37 +91,46 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     swipeDir.current = null;
   }, [index, swipeOffset, verticalOffset, images.length, onClose]);
 
-  const handleOverlayClick = () => {
+  const handleClick = () => {
     if (!didMove.current) onClose();
   };
 
   return (
     <div
       className="image-viewer-overlay"
-      onClick={handleOverlayClick}
+      onClick={handleClick}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <div
-        className="image-viewer-track"
-        style={{
-          transform: `translateX(${swipeOffset}px)`,
-          transition: swipeOffset === 0 ? 'transform 0.3s ease' : 'none',
-        }}
-      >
-        {visibleImages.map(({ image, position }) => (
-          <img
-            key={image.imagePath + position}
-            src={image.imagePath}
-            alt=""
-            className="image-viewer-img"
+      <div style={{
+        display: 'flex',
+        flexDirection: 'row',
+        width: `${images.length * 100}vw`,
+        transform: `translateX(calc(-${index * 100}vw + ${swipeOffset}px))`,
+        transition: swipeOffset === 0 ? 'transform 0.3s ease' : 'none',
+        alignItems: 'center',
+      }}>
+        {images.map((img, i) => (
+          <div
+            key={i}
             style={{
-              position: 'absolute',
-              left: `${50 + position * 100}%`,
-              transform: `translate(-50%, 0) translateY(${position === 0 ? verticalOffset : 0}px) scale(${position === 0 ? Math.max(0.5, 1 - Math.abs(verticalOffset) / 800) : 1})`,
+              width: '100vw', height: '100vh',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+              transform: i === index ? `translateY(${verticalOffset}px) scale(${Math.max(0.5, 1 - Math.abs(verticalOffset) / 800)})` : 'none',
+              transition: i === index && swipeOffset === 0 && verticalOffset === 0 ? 'transform 0.3s ease' : 'none',
             }}
-          />
+          >
+            <img
+              src={img.imagePath}
+              alt=""
+              style={{
+                maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain',
+                pointerEvents: 'none', userSelect: 'none',
+              }}
+            />
+          </div>
         ))}
       </div>
       {images.length > 1 && (
