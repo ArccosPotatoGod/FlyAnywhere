@@ -9,9 +9,6 @@ interface Props {
   onClick?: () => void;
 }
 
-/// Renders an <img> with disk caching. Only starts loading when the element
-/// scrolls into view (IntersectionObserver), so pages with many images don't
-/// download everything at once.
 export default function CachedImage({ src, alt, className, style, onClick }: Props) {
   const [localSrc, setLocalSrc] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -35,13 +32,11 @@ export default function CachedImage({ src, alt, className, style, onClick }: Pro
     return () => { mounted.current = false; obs.disconnect(); };
   }, [src]);
 
+  if (!localSrc) {
+    return <div ref={ref} className={className} style={{ ...style, background: 'var(--surface)' }} />;
+  }
+
   return (
-    <div ref={ref} style={{ width: '100%', height: '100%' }}>
-      {localSrc ? (
-        <img src={localSrc} alt={alt ?? ''} className={className} style={style} onClick={onClick} />
-      ) : (
-        <div className={className} style={{ ...style, background: 'var(--surface)' }} />
-      )}
-    </div>
+    <img ref={ref as any} src={localSrc} alt={alt ?? ''} className={className} style={style} onClick={onClick} />
   );
 }

@@ -1,46 +1,36 @@
-import { Filesystem, Directory } from '@capacitor/filesystem';
+const CACHE_NAME = 'fly-anytime-images';
+const pending = new Map<string, Promise<string>>();
 
-const memCache = new Map<string, string>(); // url → data: URL
+async function openCache(): Promise<Cache> {
+  return caches.open(CACHE_NAME);
+}
 
-/// Returns a data: URL for the image (cached to disk on first access).
-export async function getCachedImageUrl(remoteUrl: string): Promise<string> {
-  const hit = memCache.get(remoteUrl);
-  if (hit) return hit;
+/// Returns a blob: URL for the image, backed by the browser's Cache API.
+/// No Capacitor bridge calls — fully async, never blocks the main thread.
+export function getCachedImageUrl(remoteUrl: string): Promise<string> {
+  // Deduplicate in-flight requests for the same URL
+  const inflight = pending.get(remoteUrl);
+  if (inflight) return inflight;
 
-  const params = new URL(remoteUrl).searchParams;
-  const filename = params.get('filename') ?? 'img.png';
-  const safeName = 'img_' + filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const promise = (async () => {
+    try {
+      const cache = await openCache();
+      // Check cache
+      let resp = await cache.match(remoteUrl);
+      if (!resp) {
+        // Download and store
+        resp = await fetch(remoteUrl);
+        if (resp.ok) cache.put(remoteUrl, resp.clone());
+      }
+      const blob = await resp.blob();
+      return URL.createObjectURL(blob);
+    } catch {
+      return remoteUrl; // fallback to original URL
+    } finally {
+      pending.delete(remoteUrl);
+    }
+  })();
 
-  try {
-    // Try reading from disk cache
-    const data = await Filesystem.readFile({ path: safeName, directory: Directory.Cache });
-    const mime = filename.endsWith('.png') ? 'image/png' : filename.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
-    const dataUrl = `data:${mime};base64,${data.data as string}`;
-    memCache.set(remoteUrl, dataUrl);
-    return dataUrl;
-  } catch {
-    // Not cached yet — download
-  }
-
-  try {
-    const resp = await fetch(remoteUrl);
-    const blob = await resp.blob();
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const r = new FileReader();
-      r.onloadend = () => { const s = r.result as string; resolve(s.slice(s.indexOf(',') + 1)); };
-      r.onerror = reject;
-      r.readAsDataURL(blob);
-    });
-
-    await Filesystem.writeFile({ path: safeName, data: base64, directory: Directory.Cache, recursive: true });
-
-    const mime = blob.type || 'image/png';
-    const dataUrl = `data:${mime};base64,${base64}`;
-    memCache.set(remoteUrl, dataUrl);
-    return dataUrl;
-  } catch {
-    // Fallback: use original URL directly
-    memCache.set(remoteUrl, remoteUrl);
-    return remoteUrl;
-  }
+  pending.set(remoteUrl, promise);
+  return promise;
 }
