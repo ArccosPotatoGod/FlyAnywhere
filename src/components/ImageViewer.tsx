@@ -23,6 +23,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const swipeDir = useRef<'h' | 'v' | null>(null);
   const didMove = useRef(false);
   const touching = useRef(false);
+  const skipTransition = useRef(false);
 
   if (!images[index]) return null;
 
@@ -83,11 +84,21 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     const vw = window.innerWidth;
     if (swipeDir.current === 'h') {
       if (swipeOffset < -threshold && index < images.length - 1) {
-        // Animate to next position first, then update index
         setSwipeOffset(-vw);
+        setTimeout(() => {
+          skipTransition.current = true;
+          setIndex((i) => i + 1);
+          setSwipeOffset(0);
+          requestAnimationFrame(() => { skipTransition.current = false; });
+        }, 300);
       } else if (swipeOffset > threshold && index > 0) {
         setSwipeOffset(vw);
-        setTimeout(() => { setIndex((i) => i - 1); setSwipeOffset(0); }, 500);
+        setTimeout(() => {
+          skipTransition.current = true;
+          setIndex((i) => i - 1);
+          setSwipeOffset(0);
+          requestAnimationFrame(() => { skipTransition.current = false; });
+        }, 300);
       } else {
         setSwipeOffset(0);
       }
@@ -107,7 +118,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   };
 
   const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
-  const animate = !touching.current;
+  const animate = !touching.current && !skipTransition.current;
 
   return (
     <div className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
