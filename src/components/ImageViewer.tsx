@@ -78,10 +78,18 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const onTouchEnd = (e: React.TouchEvent) => {
     e.stopPropagation();
     const threshold = 60;
+    const vw = window.innerWidth;
     if (swipeDir.current === 'h') {
-      if (swipeOffset < -threshold && index < images.length - 1) setIndex(index + 1);
-      else if (swipeOffset > threshold && index > 0) setIndex(index - 1);
-      setSwipeOffset(0);
+      if (swipeOffset < -threshold && index < images.length - 1) {
+        // Animate to next position first, then update index
+        setSwipeOffset(-vw);
+        setTimeout(() => { setIndex((i) => i + 1); setSwipeOffset(0); }, 300);
+      } else if (swipeOffset > threshold && index > 0) {
+        setSwipeOffset(vw);
+        setTimeout(() => { setIndex((i) => i - 1); setSwipeOffset(0); }, 300);
+      } else {
+        setSwipeOffset(0);
+      }
     } else if (swipeDir.current === 'v') {
       if (verticalOffset > 100) onClose();
       setVerticalOffset(0);
