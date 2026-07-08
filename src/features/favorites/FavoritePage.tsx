@@ -12,7 +12,8 @@ export default function FavoritePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
-  const folderId = searchParams.get('folder') ?? '';
+  const defaultImgId = useFavoriteStore((s) => s.folders.find((f) => f.type === 'image' && f.isDefault)?.id ?? '');
+  const folderId = searchParams.get('folder') || defaultImgId;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -21,7 +22,7 @@ export default function FavoritePage() {
   const isFavorited = useFavoriteStore((s) => s.isFavorited);
   const tasks = useTaskStore((s) => s.tasks);
   const imageColumns = useSessionStore((s) => s.config.imageColumns ?? 2);
-  const tab = folder?.type ?? 'conversation';
+  const tab = folder?.type ?? 'image';
 
   useEffect(() => {
     const saved = sessionStorage.getItem('favorites-scroll');
@@ -32,7 +33,6 @@ export default function FavoritePage() {
     sessionStorage.removeItem('favorites-from-back');
   }, [folderId]);
 
-  // Favorited conversations from this folder
   const favConversations = entries.map((e) => {
     for (const st of Object.values(tasks)) {
       const found = st.find((t) => t.id === e.targetId);
@@ -41,7 +41,6 @@ export default function FavoritePage() {
     return null;
   }).filter(Boolean);
 
-  // Favorited images from this folder
   const favImages = entries.map((e) => {
     for (const st of Object.values(tasks)) {
       for (const t of st) {
@@ -51,16 +50,6 @@ export default function FavoritePage() {
     }
     return null;
   }).filter(Boolean) as { id: string; kind: 'image'; imagePath: string; filename: string; timestamp: number; conversationTitle: string }[];
-
-  if (!folder) {
-    return (
-      <div className="favorites-page">
-        <div className="empty-state" style={{ flex: 1 }}>
-          <p style={{ color: 'var(--text-secondary)' }}>请从左边栏选择一个收藏夹</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="favorites-page">
