@@ -1,6 +1,7 @@
 import { useTaskStore } from '../store/sessionStore';
 import { fetchHistoryImages, fetchQueueState, getImageUrl } from './comfyui';
 import { findGroup } from '../store/helpers';
+import { downloadToLocal } from './imageStorage';
 import { v4 as uuid } from 'uuid';
 
 export type PollResult = 'completed' | 'active' | 'idle' | 'error';
@@ -20,11 +21,13 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
       store.dequeue();
       const groupId = head.groupId;
       const group = findGroup(store.tasks, groupId);
-      const newMsgs = [...(group?.messages ?? []), ...images.map((img) => ({
-        id: uuid(), kind: 'image' as const,
-        imagePath: getImageUrl(img.filename, img.subfolder, img.type),
-        filename: img.filename, timestamp: now,
-      }))];
+      // Download to local cache, store local path
+      const msgEntries = await Promise.all(images.map(async (img) => {
+        const remote = getImageUrl(img.filename, img.subfolder, img.type);
+        const local = await downloadToLocal(remote, img.filename);
+        return { id: uuid(), kind: 'image' as const, imagePath: local, filename: img.filename, timestamp: now };
+      }));
+      const newMsgs = [...(group?.messages ?? []), ...msgEntries];
       const hasMoreForThisGroup = useTaskStore.getState().queue.some((e) => e.groupId === groupId);
       useTaskStore.getState().updateTask(groupId, {
         messages: newMsgs,

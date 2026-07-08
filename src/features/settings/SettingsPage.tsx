@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Palette, Upload, Download, Trash2, Plus, X } from 'lucide-react';
+import { ArrowLeft, Palette, Upload, Download, Trash2, Plus, X, RefreshCw } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useThemeStore } from '../../store/themeStore';
+import { checkCompatibility } from '../../services/migrateImages';
 import './SettingsPage.css';
 
 function RegexList({ items, onChange, placeholder }: { items: string[]; onChange: (list: string[]) => void; placeholder: string }) {
@@ -42,6 +43,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const { config, updateConfig, clearCache } = useSessionStore();
   const { config: themeConfig, applyPreset, exportJSON, importJSON } = useThemeStore();
+  const [compatMsg, setCompatMsg] = useState<string | null>(null);
 
   const handleImportTheme = () => {
     const input = document.createElement('input');
@@ -168,6 +170,18 @@ export default function SettingsPage() {
         {/* Data */}
         <section className="settings-section">
           <h3>数据</h3>
+          <button
+            className="settings-btn"
+            onClick={async () => {
+              setCompatMsg('检查中...');
+              const r = await checkCompatibility();
+              setCompatMsg(`完成：下载 ${r.migrated} 张图片，${r.skipped} 张已是本地，${r.errors} 张失败`);
+              setTimeout(() => setCompatMsg(null), 5000);
+            }}
+          >
+            <RefreshCw size={16} /> 检查兼容性（缓存远程图片到本地）
+          </button>
+          {compatMsg && <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>{compatMsg}</p>}
           <button
             className="settings-btn danger"
             onClick={() => {
