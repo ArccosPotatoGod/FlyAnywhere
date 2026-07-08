@@ -24,6 +24,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const didMove = useRef(false);
   const touching = useRef(false);
   const skipTransition = useRef(false);
+  const locked = useRef(false);
 
   if (!images[index]) return null;
 
@@ -52,6 +53,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
 
   const onTouchStart = (e: React.TouchEvent) => {
     e.stopPropagation();
+    if (locked.current) return;
     touching.current = true;
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
@@ -84,20 +86,22 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     const vw = window.innerWidth;
     if (swipeDir.current === 'h') {
       if (swipeOffset < -threshold && index < images.length - 1) {
+        locked.current = true;
         setSwipeOffset(-vw);
         setTimeout(() => {
           skipTransition.current = true;
           setIndex((i) => i + 1);
           setSwipeOffset(0);
-          requestAnimationFrame(() => { skipTransition.current = false; });
+          requestAnimationFrame(() => { skipTransition.current = false; locked.current = false; });
         }, 300);
       } else if (swipeOffset > threshold && index > 0) {
+        locked.current = true;
         setSwipeOffset(vw);
         setTimeout(() => {
           skipTransition.current = true;
           setIndex((i) => i - 1);
           setSwipeOffset(0);
-          requestAnimationFrame(() => { skipTransition.current = false; });
+          requestAnimationFrame(() => { skipTransition.current = false; locked.current = false; });
         }, 300);
       } else {
         setSwipeOffset(0);
