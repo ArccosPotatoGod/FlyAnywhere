@@ -17,6 +17,7 @@ export default function ImageThumbnail({ src, filename, favorited, onFavorite, o
         src={src}
         alt={filename}
         className="image-thumb-img"
+        loading="lazy"
         onClick={onClick}
       />
       <button

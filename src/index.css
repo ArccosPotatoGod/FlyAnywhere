@@ -132,7 +132,8 @@ body {
   pointer-events: auto;
 }
 .image-viewer-counter {
-  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  position: fixed; bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  left: 50%; transform: translateX(-50%);
   color: #fff; font-size: 14px; z-index: 201;
 }
 .image-download-btn {

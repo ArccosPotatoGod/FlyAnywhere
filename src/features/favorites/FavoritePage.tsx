@@ -104,7 +104,7 @@ export default function FavoritePage() {
           <div className="image-grid" style={{ gridTemplateColumns: `repeat(${imageColumns}, 1fr)` }}>
             {favImages.map((img: any) => (
               <div key={img.id} className="image-thumb" style={{ position: 'relative' }}>
-                <img src={img.imagePath} alt={img.filename} className="image-thumb-img" onClick={() => setViewerIndex(favImages.findIndex((m: any) => m.id === img.id))} />
+                <img src={img.imagePath} alt={img.filename} className="image-thumb-img" loading="lazy" onClick={() => setViewerIndex(favImages.findIndex((m: any) => m.id === img.id))} />
                 <button className="image-thumb-star favorited" onClick={(e) => { e.stopPropagation(); useFavoriteStore.getState().removeEntry(img.id); }}>
                   <Star size={16} fill="#f5a623" color="#f5a623" />
                 </button>
