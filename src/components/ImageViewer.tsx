@@ -22,6 +22,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const touchStartY = useRef(0);
   const swipeDir = useRef<'h' | 'v' | null>(null);
   const didMove = useRef(false);
+  const touching = useRef(false);
 
   if (!images[index]) return null;
 
@@ -50,6 +51,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
 
   const onTouchStart = (e: React.TouchEvent) => {
     e.stopPropagation();
+    touching.current = true;
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
     swipeDir.current = null;
@@ -83,10 +85,9 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       if (swipeOffset < -threshold && index < images.length - 1) {
         // Animate to next position first, then update index
         setSwipeOffset(-vw);
-        setTimeout(() => { setIndex((i) => i + 1); setSwipeOffset(0); }, 300);
       } else if (swipeOffset > threshold && index > 0) {
         setSwipeOffset(vw);
-        setTimeout(() => { setIndex((i) => i - 1); setSwipeOffset(0); }, 300);
+        setTimeout(() => { setIndex((i) => i - 1); setSwipeOffset(0); }, 500);
       } else {
         setSwipeOffset(0);
       }
@@ -97,6 +98,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       onClose();
     }
     swipeDir.current = null;
+    touching.current = false;
   };
 
   const onClickBg = (e: React.MouseEvent) => {
@@ -105,7 +107,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   };
 
   const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
-  const animate = swipeOffset === 0 && verticalOffset === 0;
+  const animate = !touching.current;
 
   return (
     <div className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
