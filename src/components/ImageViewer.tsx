@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import CachedImage from './CachedImage';
 
 interface ImageItem {
   imagePath: string;
@@ -55,7 +54,6 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
 
   const onTouchStart = (e: React.TouchEvent) => {
     e.stopPropagation();
-    // Always record position even if locked (prevents stale coordinates on unlock)
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
     if (locked.current) return;
@@ -123,7 +121,6 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     touching.current = false;
   };
 
-  const overlayRef = useRef<HTMLDivElement>(null);
   const onClickBg = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -131,13 +128,10 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     if (e.target === e.currentTarget) onClose();
   };
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
   const animate = !touching.current && !skipTransition.current;
 
-  // Block native touch → click chain at DOM level.
-  // stopPropagation in React doesn't prevent native events from reaching elements
-  // behind a portal. preventDefault on touchstart prevents the browser from
-  // dispatching click events to elements underneath the overlay.
   useEffect(() => {
     const el = overlayRef.current;
     if (!el) return;
@@ -159,13 +153,11 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
         transform: `translateX(${swipeOffset - vw}px)`,
         transition: animate ? 'transform 0.3s ease' : 'none',
       }}>
-        {/* Previous */}
         {prev && (
           <div style={{ position: 'absolute', left: 0, width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <CachedImage src={prev.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+            <img src={prev.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
           </div>
         )}
-        {/* Current */}
         <div style={{
           position: 'absolute', left: '100vw', width: '100vw', height: '100vh',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -174,7 +166,6 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
         }}>
           <img src={current.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
         </div>
-        {/* Next */}
         {next && (
           <div style={{ position: 'absolute', left: '200vw', width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <img src={next.imagePath} alt="" style={{ maxWidth: '95vw', maxHeight: '95vh', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
