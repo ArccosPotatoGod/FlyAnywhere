@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import CachedImage from './CachedImage';
 
 interface ImageItem {
   imagePath: string;
@@ -138,15 +137,15 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       >
         {/* Prev */}
         <div className="image-viewer-slot">
-          {prevImg && <CachedImage src={prevImg.imagePath} alt="" style={imgStyle} />}
+          {prevImg && <img src={prevImg.imagePath} alt="" style={imgStyle} />}
         </div>
         {/* Current */}
         <div className="image-viewer-slot">
-          <CachedImage src={current.imagePath} alt="" style={imgStyle} />
+          <img src={current.imagePath} alt="" style={imgStyle} />
         </div>
         {/* Next */}
         <div className="image-viewer-slot">
-          {nextImg && <CachedImage src={nextImg.imagePath} alt="" style={imgStyle} />}
+          {nextImg && <img src={nextImg.imagePath} alt="" style={imgStyle} />}
         </div>
       </div>
 
