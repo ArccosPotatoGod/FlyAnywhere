@@ -89,21 +89,9 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       if (swipeOffset < -threshold && index < images.length - 1) {
         locked.current = true;
         setSwipeOffset(-vw);
-        setTimeout(() => {
-          skipTransition.current = true;
-          setIndex((i) => i + 1);
-          setSwipeOffset(0);
-          requestAnimationFrame(() => { skipTransition.current = false; locked.current = false; });
-        }, 300);
       } else if (swipeOffset > threshold && index > 0) {
         locked.current = true;
         setSwipeOffset(vw);
-        setTimeout(() => {
-          skipTransition.current = true;
-          setIndex((i) => i - 1);
-          setSwipeOffset(0);
-          requestAnimationFrame(() => { skipTransition.current = false; locked.current = false; });
-        }, 300);
       } else {
         setSwipeOffset(0);
       }
@@ -127,11 +115,22 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
 
   return createPortal(
     <div className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-      <div style={{
-        position: 'absolute', top: 0, left: 0, width: '300vw', height: '100vh',
-        transform: `translateX(${swipeOffset - vw}px)`,
-        transition: animate ? 'transform 0.3s ease' : 'none',
-      }}>
+      <div
+        style={{
+          position: 'absolute', top: 0, left: 0, width: '300vw', height: '100vh',
+          transform: `translateX(${swipeOffset - vw}px)`,
+          transition: animate ? 'transform 0.3s ease' : 'none',
+        }}
+        onTransitionEnd={() => {
+          if (locked.current) {
+            skipTransition.current = true;
+            if (swipeOffset < 0) setIndex((i) => i + 1);
+            else setIndex((i) => i - 1);
+            setSwipeOffset(0);
+            requestAnimationFrame(() => { skipTransition.current = false; locked.current = false; });
+          }
+        }}
+      >
         {/* Previous */}
         {prev && (
           <div style={{ position: 'absolute', left: 0, width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
