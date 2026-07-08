@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
@@ -124,7 +125,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
   const animate = !touching.current && !skipTransition.current;
 
-  return (
+  return createPortal(
     <div className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       <div style={{
         position: 'absolute', top: 0, left: 0, width: '300vw', height: '100vh',
@@ -157,6 +158,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       <button className={`image-download-btn ${downloaded ? 'downloaded' : ''}`} onClick={(e) => { e.stopPropagation(); handleDownload(); }}>
         {downloaded ? <Check size={20} /> : <Download size={20} />}
       </button>
-    </div>
+    </div>,
+    document.body
   );
 }

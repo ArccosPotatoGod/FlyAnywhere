@@ -128,6 +128,8 @@ body {
   position: fixed; inset: 0; background: rgba(0,0,0,0.9);
   z-index: 200; overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  pointer-events: auto;
 }
 .image-viewer-counter {
   position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
