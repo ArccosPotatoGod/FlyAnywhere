@@ -107,7 +107,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
         display: 'flex',
         flexDirection: 'row',
         width: `${images.length * 100}vw`,
-        transform: `translateX(calc(-${index * 100}vw + ${swipeOffset}px))`,
+        transform: `translateX(calc(${swipeOffset}px - ${index * 100}vw))`,
         transition: swipeOffset === 0 ? 'transform 0.3s ease' : 'none',
         alignItems: 'center',
       }}>
