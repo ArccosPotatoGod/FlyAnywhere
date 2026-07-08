@@ -23,17 +23,19 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
     const images = await fetchHistoryImages(head.comfyuiTaskId);
     if (images.length > 0) {
       store.dequeue();
-      const group = findGroup(store.tasks, head.groupId);
+      const groupId = head.groupId;
+      const group = findGroup(store.tasks, groupId);
       const newMsgs = [...(group?.messages ?? []), ...images.map((img) => ({
         id: uuid(), kind: 'image' as const,
         imagePath: getImageUrl(img.filename, img.subfolder, img.type),
         filename: img.filename, timestamp: now,
       }))];
-      const remaining = useTaskStore.getState().queue.length;
-      useTaskStore.getState().updateTask(head.groupId, {
+      // Check if THIS conversation still has pending tasks (not just global queue)
+      const hasMoreForThisGroup = useTaskStore.getState().queue.some((e) => e.groupId === groupId);
+      useTaskStore.getState().updateTask(groupId, {
         messages: newMsgs,
-        status: remaining === 0 ? 'success' : 'queued',
-        completedAt: remaining === 0 ? now : null,
+        status: hasMoreForThisGroup ? 'queued' : 'success',
+        completedAt: hasMoreForThisGroup ? null : now,
       });
       return 'completed';
     }
