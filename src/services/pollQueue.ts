@@ -5,11 +5,6 @@ import { v4 as uuid } from 'uuid';
 
 export type PollResult = 'completed' | 'active' | 'idle' | 'error';
 
-/// Poll the global queue head: check /history, then /queue.
-/// - 'completed': images retrieved and appended to conversation, head dequeued
-/// - 'active': head task is still in ComfyUI's queue
-/// - 'idle': head task not in ComfyUI queue (may be starting up)
-/// - 'error': network error
 export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promise<PollResult> {
   const store = useTaskStore.getState();
   const head = store.queue[0];
@@ -30,7 +25,6 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
         imagePath: getImageUrl(img.filename, img.subfolder, img.type),
         filename: img.filename, timestamp: now,
       }))];
-      // Check if THIS conversation still has pending tasks (not just global queue)
       const hasMoreForThisGroup = useTaskStore.getState().queue.some((e) => e.groupId === groupId);
       useTaskStore.getState().updateTask(groupId, {
         messages: newMsgs,
@@ -76,5 +70,16 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
   } catch (e) {
     console.error('[poll error]', e);
     return 'error';
+  } finally {
+    // Sync all conversation statuses with queue membership
+    const activeGroupIds = new Set(useTaskStore.getState().queue.map((e) => e.groupId));
+    const allTasks = useTaskStore.getState().tasks;
+    for (const sessionTasks of Object.values(allTasks)) {
+      for (const t of sessionTasks) {
+        if ((t.status === 'queued' || t.status === 'loading') && !activeGroupIds.has(t.id)) {
+          useTaskStore.getState().updateTask(t.id, { status: 'success', completedAt: Date.now() });
+        }
+      }
+    }
   }
 }
