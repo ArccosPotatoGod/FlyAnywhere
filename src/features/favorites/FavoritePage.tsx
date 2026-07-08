@@ -108,6 +108,7 @@ export default function FavoritePage() {
 
       {viewerIndex !== null && (
         <ImageViewer
+          key={viewerIndex}
           images={favImages.map((img: any) => ({ imagePath: img.imagePath, filename: img.filename }))}
           initialIndex={viewerIndex}
           onClose={() => setViewerIndex(null)}

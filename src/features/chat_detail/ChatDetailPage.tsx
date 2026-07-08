@@ -164,6 +164,7 @@ export default function ChatDetailPage() {
 
       {viewerIndex !== null && (
         <ImageViewer
+          key={viewerIndex}
           images={imageMessages.map((m) => ({ imagePath: m.imagePath, filename: m.filename ?? 'image.png' }))}
           initialIndex={viewerIndex}
           onClose={() => setViewerIndex(null)}

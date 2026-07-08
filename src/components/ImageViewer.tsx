@@ -119,7 +119,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       }}>
         {images.map((img, i) => (
           <div
-            key={i}
+            key={img.imagePath}
             style={{
               width: '100vw', height: '100vh',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
