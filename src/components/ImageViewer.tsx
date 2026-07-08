@@ -133,13 +133,22 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
   const animate = !touching.current && !skipTransition.current;
 
-  // Block native click events at DOM level (React stopPropagation is not enough for portals)
+  // Block native touch → click chain at DOM level.
+  // stopPropagation in React doesn't prevent native events from reaching elements
+  // behind a portal. preventDefault on touchstart prevents the browser from
+  // dispatching click events to elements underneath the overlay.
   useEffect(() => {
     const el = overlayRef.current;
     if (!el) return;
-    const blockClick = (e: Event) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
-    el.addEventListener('click', blockClick, true);
-    return () => { el.removeEventListener('click', blockClick, true); };
+    const prevent = (e: Event) => { e.preventDefault(); };
+    el.addEventListener('touchstart', prevent, { capture: true, passive: false });
+    el.addEventListener('touchend', prevent, { capture: true, passive: false });
+    el.addEventListener('click', prevent, { capture: true });
+    return () => {
+      el.removeEventListener('touchstart', prevent, true);
+      el.removeEventListener('touchend', prevent, true);
+      el.removeEventListener('click', prevent, true);
+    };
   }, []);
 
   return createPortal(
