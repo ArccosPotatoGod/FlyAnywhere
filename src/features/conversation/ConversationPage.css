@@ -8,9 +8,6 @@
   border-bottom: 1px solid var(--divider); background: var(--bg);
   gap: var(--spacing-sm); flex-shrink: 0;
 }
-.app-title {
-  flex: 1; font-size: 16px; font-weight: 700; text-align: center;
-}
 .icon-btn {
   width: 36px; height: 36px; border-radius: var(--radius-full);
   border: none; background: var(--surface); color: var(--text);

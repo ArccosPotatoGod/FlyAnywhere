@@ -4,13 +4,13 @@ import { ArrowLeft } from 'lucide-react';
 import { useTaskStore, useSessionStore } from '../../store/sessionStore';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
 import { pollHeadTask } from '../../services/pollQueue';
+import { findGroup } from '../../store/helpers';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
 import ImageThumbnail from '../../components/ImageThumbnail';
 import ImageViewer from '../../components/ImageViewer';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
-import type { TaskGroup } from '../../types';
 import './ChatDetailPage.css';
 
 export default function ChatDetailPage() {
@@ -42,12 +42,7 @@ export default function ChatDetailPage() {
     }
   };
 
-  // Find the task across all sessions
-  let task: TaskGroup | undefined;
-  for (const sessionTasks of Object.values(tasks)) {
-    task = sessionTasks.find((t) => t.id === groupId);
-    if (task) break;
-  }
+  const task = findGroup(tasks, groupId ?? '');
 
   if (!task) {
     return (
@@ -74,12 +69,10 @@ export default function ChatDetailPage() {
   const isRunning = globalQueue.some((e) => e.groupId === groupId);
   const pendingCount = globalQueue.filter((e) => e.groupId === groupId).length;
 
-  // Collect all image messages for swipe browsing
   const imageMessages = useMemo(() =>
     task.messages.filter((m) => m.kind === 'image'),
     [task.messages]
   );
-  const currentImage = viewerIndex !== null ? imageMessages[viewerIndex] : null;
 
   return (
     <div className="chat-detail-page">
@@ -113,7 +106,7 @@ export default function ChatDetailPage() {
                 filename={msg.filename ?? 'result'}
                 favorited={isImgFavorited(msg.id)}
                 onFavorite={() => setImgFavPicker(msg.id)}
-                onClick={() => { const idx = imageMessages.findIndex((m) => m.id === msg.id); setViewerIndex(idx >= 0 ? idx : 0); setDownloaded(false); }}
+                onClick={() => { const idx = imageMessages.findIndex((m) => m.id === msg.id); setViewerIndex(idx >= 0 ? idx : 0); }}
               />
             ) : (
               <div className="bubble-text">

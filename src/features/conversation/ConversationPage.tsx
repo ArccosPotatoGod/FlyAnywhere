@@ -67,7 +67,7 @@ export default function ConversationPage() {
 
   // Listen for create-session event from sidebar
   useEffect(() => {
-    const handler = () => { handleCreateSession(); };
+    const handler = () => { setWorkflowSheetOpen(true); };
     window.addEventListener('create-session', handler);
     return () => window.removeEventListener('create-session', handler);
   }, []);

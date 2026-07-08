@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Session, TaskGroup, AppConfig, SeedBehavior, QueueEntry } from '../types';
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
-import { registerStorageKey, backupToPreferences } from './storage';
+import { registerStorageKey } from './storage';
 
 interface SessionState {
   sessions: Session[];

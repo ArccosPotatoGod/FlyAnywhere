@@ -11,7 +11,6 @@ import './FavoritePage.css';
 export default function FavoritePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const setSidebarOpen = useSessionStore((s) => s.setSidebarOpen);
   const defaultImgId = useFavoriteStore((s) => s.folders.find((f) => f.type === 'image' && f.isDefault)?.id ?? '');
   const folderId = searchParams.get('folder') || defaultImgId;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);

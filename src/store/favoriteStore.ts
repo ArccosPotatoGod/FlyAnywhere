@@ -6,24 +6,18 @@ import { registerStorageKey } from './storage';
 
 interface FavoriteState {
   folders: FavoriteFolder[];
-  entries: Record<string, FavoriteEntry[]>; // folderId → entries
+  entries: Record<string, FavoriteEntry[]>;
   counter: FavoriteCounter;
 
-  // Folders
   createFolder: (type: 'conversation' | 'image', name?: string) => FavoriteFolder;
   renameFolder: (id: string, name: string) => void;
   deleteFolder: (id: string) => void;
 
-  // Entries
   addEntry: (folderId: string, targetId: string) => void;
   removeEntry: (targetId: string) => void;
-  removeEntryFromFolder: (folderId: string, targetId: string) => void;
-  getEntryByTarget: (targetId: string) => FavoriteEntry | undefined;
   isFavorited: (targetId: string) => boolean;
-  getEntriesByFolder: (folderId: string) => FavoriteEntry[];
   getFoldersByType: (type: 'conversation' | 'image') => FavoriteFolder[];
 
-  // Cleanup
   removeEntriesForConversation: (groupId: string) => void;
 }
 
@@ -115,32 +109,12 @@ export const useFavoriteStore = create<FavoriteState>()(
         });
       },
 
-      removeEntryFromFolder: (folderId, targetId) => {
-        set((s) => ({
-          entries: {
-            ...s.entries,
-            [folderId]: (s.entries[folderId] ?? []).filter((e) => e.targetId !== targetId),
-          },
-        }));
-      },
-
-      getEntryByTarget: (targetId) => {
-        const state = get();
-        for (const entries of Object.values(state.entries)) {
-          const found = entries.find((e) => e.targetId === targetId);
-          if (found) return found;
-        }
-        return undefined;
-      },
-
       isFavorited: (targetId) => {
         for (const entries of Object.values(get().entries)) {
           if (entries.some((e) => e.targetId === targetId)) return true;
         }
         return false;
       },
-
-      getEntriesByFolder: (folderId) => get().entries[folderId] ?? [],
 
       getFoldersByType: (type) => get().folders.filter((f) => f.type === type),
 

@@ -106,32 +106,6 @@ body {
 .top-tab.active { color: var(--primary); font-weight: 600; }
 .top-tab.active::after { transform: translateX(-50%) scaleX(1); }
 
-/* Bottom Nav */
-.bottom-nav {
-  display: flex; justify-content: center; position: relative;
-  padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
-  background: var(--bg); border-top: 1px solid var(--divider);
-  flex-shrink: 0;
-}
-.bottom-nav-btn {
-  flex: 1; max-width: 160px; text-align: center;
-  border: none; background: none; color: var(--text-secondary);
-  cursor: pointer; padding: 8px 0 12px; font-size: 15px; font-family: inherit;
-  -webkit-tap-highlight-color: transparent; outline: none;
-  transition: color 0.25s ease; position: relative;
-}
-.bottom-nav-btn::after {
-  content: ''; position: absolute; bottom: 0; left: 50%;
-  transform: translateX(-50%) scaleX(0);
-  width: 32px; height: 3px; border-radius: 2px;
-  background: var(--primary);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.bottom-nav-btn.active { color: var(--primary); font-weight: 600; }
-.bottom-nav-btn.active::after { transform: translateX(-50%) scaleX(1); }
-
-.bottom-nav-indicator { display: none; }
-
 /* Image Thumbnail */
 .image-thumb { border-radius: var(--radius-sm); overflow: hidden; }
 .image-thumb-img {
