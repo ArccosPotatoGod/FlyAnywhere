@@ -1,9 +1,16 @@
+import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
-/// Download a remote image to local cache. Returns local file:// URI.
+const dataUrlCache = new Map<string, string>();
+
+/// Download a remote image to local cache. Returns a WebView-compatible URL.
 /// Falls back to the remote URL on any error.
 export async function downloadToLocal(remoteUrl: string, filename: string): Promise<string> {
   try {
+    // Already cached in this session?
+    const hit = dataUrlCache.get(remoteUrl);
+    if (hit) return hit;
+
     const resp = await fetch(remoteUrl);
     if (!resp.ok) return remoteUrl;
     const blob = await resp.blob();
@@ -15,8 +22,12 @@ export async function downloadToLocal(remoteUrl: string, filename: string): Prom
     });
     const safeName = 'img_' + filename.replace(/[^a-zA-Z0-9._-]/g, '_');
     await Filesystem.writeFile({ path: safeName, data: base64, directory: Directory.Cache, recursive: true });
+
+    // Convert native path to a WebView-compatible URL
     const { uri } = await Filesystem.getUri({ path: safeName, directory: Directory.Cache });
-    return uri;
+    const webUrl = Capacitor.convertFileSrc(uri);
+    dataUrlCache.set(remoteUrl, webUrl);
+    return webUrl;
   } catch {
     return remoteUrl;
   }
