@@ -91,17 +91,23 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     swipeDir.current = null;
   }, [index, swipeOffset, verticalOffset, images.length, onClose]);
 
-  const handleClick = () => {
-    if (!didMove.current) onClose();
+  const handleOverlayClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (e.target === e.currentTarget) onClose();
   };
+
+  const handleTouchEndWrapper = useCallback((e: React.TouchEvent) => {
+    e.stopPropagation();
+    handleTouchEnd();
+  }, [handleTouchEnd]);
 
   return (
     <div
       className="image-viewer-overlay"
-      onClick={handleClick}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      onClick={handleOverlayClick}
+      onTouchStart={(e) => { e.stopPropagation(); handleTouchStart(e); }}
+      onTouchMove={(e) => { e.stopPropagation(); handleTouchMove(e); }}
+      onTouchEnd={handleTouchEndWrapper}
     >
       <div style={{
         display: 'flex',
