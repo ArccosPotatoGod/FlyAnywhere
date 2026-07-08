@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -122,16 +122,34 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
     touching.current = false;
   };
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const onClickBg = (e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
     if (e.target === e.currentTarget) onClose();
   };
 
   const scale = Math.max(0.5, 1 - Math.abs(verticalOffset) / 800);
   const animate = !touching.current && !skipTransition.current;
 
+  // Block native events at DOM level on mount
+  useEffect(() => {
+    const el = overlayRef.current;
+    if (!el) return;
+    const block = (e: Event) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    el.addEventListener('click', block, true);
+    el.addEventListener('touchstart', block, true);
+    el.addEventListener('touchend', block, true);
+    return () => {
+      el.removeEventListener('click', block, true);
+      el.removeEventListener('touchstart', block, true);
+      el.removeEventListener('touchend', block, true);
+    };
+  }, []);
+
   return createPortal(
-    <div className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+    <div ref={overlayRef} className="image-viewer-overlay" onClick={onClickBg} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       <div style={{
         position: 'absolute', top: 0, left: 0, width: '300vw', height: '100vh',
         transform: `translateX(${swipeOffset - vw}px)`,
