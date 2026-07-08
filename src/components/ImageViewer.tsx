@@ -13,6 +13,15 @@ interface Props {
   onClose: () => void;
 }
 
+/// Get images around the current index for carousel effect
+function getVisibleImages(images: ImageItem[], index: number) {
+  const result: { image: ImageItem; position: number }[] = [];
+  result.push({ image: images[index], position: 0 });
+  if (index > 0) result.push({ image: images[index - 1], position: -1 });
+  if (index < images.length - 1) result.push({ image: images[index + 1], position: 1 });
+  return result;
+}
+
 export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const [index, setIndex] = useState(initialIndex);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -22,27 +31,24 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const touchStartY = useRef(0);
   const swipeDir = useRef<'h' | 'v' | null>(null);
   const didMove = useRef(false);
+  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 375;
 
   const current = images[index];
   if (!current) return null;
+  const visibleImages = getVisibleImages(images, index);
 
   const handleDownload = async () => {
     try {
       setDownloaded(false);
-      const response = await fetch(current.imagePath);
-      const blob = await response.blob();
+      const resp = await fetch(current.imagePath);
+      const blob = await resp.blob();
       const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const result = reader.result as string;
-          const comma = result.indexOf(',');
-          resolve(comma >= 0 ? result.slice(comma + 1) : result);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
+        const r = new FileReader();
+        r.onloadend = () => { const s = r.result as string; const c = s.indexOf(','); resolve(c >= 0 ? s.slice(c + 1) : s); };
+        r.onerror = reject;
+        r.readAsDataURL(blob);
       });
-      const fname = current.filename ?? 'image.png';
-      await Filesystem.writeFile({ path: fname, data: base64, directory: Directory.Documents, recursive: true });
+      await Filesystem.writeFile({ path: current.filename ?? 'image.png', data: base64, directory: Directory.Documents, recursive: true });
       setDownloaded(true);
     } catch {
       try { window.open(current.imagePath, '_system'); } catch { /* ignore */ }
@@ -88,7 +94,7 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       }
       setSwipeOffset(0);
     } else if (swipeDir.current === 'v') {
-      if (verticalOffset > 120) { onClose(); }
+      if (verticalOffset > 120) onClose();
       setVerticalOffset(0);
     } else if (!didMove.current) {
       onClose();
@@ -108,15 +114,27 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <img
-        src={current.imagePath}
-        alt="preview"
-        className="image-viewer-img"
+      <div
+        className="image-viewer-track"
         style={{
-          transform: `translateX(${swipeOffset}px) translateY(${verticalOffset}px) scale(${Math.max(0.5, 1 - Math.abs(verticalOffset) / 800)})`,
-          transition: swipeOffset === 0 && verticalOffset === 0 ? 'transform 0.3s ease' : 'none',
+          transform: `translateX(${swipeOffset}px)`,
+          transition: swipeOffset === 0 ? 'transform 0.3s ease' : 'none',
         }}
-      />
+      >
+        {visibleImages.map(({ image, position }) => (
+          <img
+            key={image.imagePath + position}
+            src={image.imagePath}
+            alt=""
+            className="image-viewer-img"
+            style={{
+              position: 'absolute',
+              left: `${50 + position * 100}%`,
+              transform: `translate(-50%, 0) translateY(${position === 0 ? verticalOffset : 0}px) scale(${position === 0 ? Math.max(0.5, 1 - Math.abs(verticalOffset) / 800) : 1})`,
+            }}
+          />
+        ))}
+      </div>
       {images.length > 1 && (
         <div className="image-viewer-counter">{index + 1} / {images.length}</div>
       )}
