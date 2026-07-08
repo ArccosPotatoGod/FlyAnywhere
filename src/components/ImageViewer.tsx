@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -44,17 +45,18 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const finishSwipe = useCallback((dx: number) => {
     const threshold = vw * 0.15;
     if (dx < -threshold && index < images.length - 1) {
-      // Swipe to next
       setTransitioning(true);
       setOffset(-vw);
-      setTimeout(() => { setIndex((i) => i + 1); setOffset(0); setTransitioning(false); }, 300);
+      setTimeout(() => {
+        flushSync(() => { setIndex((i) => i + 1); setOffset(0); setTransitioning(false); });
+      }, 300);
     } else if (dx > threshold && index > 0) {
-      // Swipe to prev
       setTransitioning(true);
       setOffset(vw);
-      setTimeout(() => { setIndex((i) => i - 1); setOffset(0); setTransitioning(false); }, 300);
+      setTimeout(() => {
+        flushSync(() => { setIndex((i) => i - 1); setOffset(0); setTransitioning(false); });
+      }, 300);
     } else {
-      // Snap back
       setTransitioning(true);
       setOffset(0);
       setTimeout(() => setTransitioning(false), 300);
