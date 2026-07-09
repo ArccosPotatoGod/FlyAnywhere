@@ -1,39 +1,41 @@
+import { Capacitor } from '@capacitor/core';
 import { useTaskStore } from '../store/sessionStore';
-import { useFavoriteStore } from '../store/favoriteStore';
 import { downloadToLocal } from './imageStorage';
 
 export type CheckResult = { migrated: number; skipped: number; errors: number };
 
-/// Scan all conversations and favorites for remote image URLs, download to local
-/// cache, and replace paths. Uses a transient cache to avoid re-downloading
-/// the same URL multiple times within a single check.
+/// Scan all conversations for images that need migration:
+/// - Remote HTTP URLs → download to local
+/// - Stale file:// URLs → re-resolve via Capacitor
+/// - Already-valid capacitor_file URLs → skip
 export async function checkCompatibility(): Promise<CheckResult> {
-  const cache = new Map<string, string>(); // remoteUrl → localPath
   let migrated = 0;
   let skipped = 0;
   let errors = 0;
 
-  // Helper: process a single imagePath
   const process = async (url: string, filename: string): Promise<string> => {
-    // Already local
-    if (!url.startsWith('http')) { skipped++; return url; }
-    // Check transient cache
-    const hit = cache.get(url);
-    if (hit) { migrated++; return hit; }
-    // Download
-    try {
-      const local = await downloadToLocal(url, filename);
-      if (local !== url) {
-        cache.set(url, local);
-        migrated++;
-        return local;
-      }
-      errors++;
-      return url;
-    } catch {
+    // Already a valid capacitor_file URL — nothing to do
+    if (url.includes('/_capacitor_file_')) { skipped++; return url; }
+    // Stale file:// URL — try to re-resolve via convertFileSrc
+    if (url.startsWith('file://')) {
+      try {
+        const resolved = Capacitor.convertFileSrc(url);
+        if (resolved !== url) { migrated++; return resolved; }
+      } catch { /* fall through to error */ }
       errors++;
       return url;
     }
+    // Remote HTTP URL — download to local storage
+    if (url.startsWith('http')) {
+      try {
+        const local = await downloadToLocal(url, filename);
+        if (local !== url) { migrated++; return local; }
+      } catch { /* fall through to error */ }
+      errors++;
+      return url;
+    }
+    skipped++;
+    return url;
   };
 
   // Process all conversations
@@ -51,11 +53,6 @@ export async function checkCompatibility(): Promise<CheckResult> {
     newTasks[sessionId] = migratedList;
   }
   useTaskStore.setState({ tasks: newTasks });
-
-  // Process favorites images (stored as entries pointing to message IDs)
-  // Actually favorite entries point to message IDs, so updating the messages
-  // above already covers them. The FavoritePage renders from taskStore data.
-  // No additional work needed.
 
   return { migrated, skipped, errors };
 }

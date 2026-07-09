@@ -7,7 +7,8 @@ interface Props {
   size?: number;
 }
 
-const iconMap: Record<TaskStatus, React.ComponentType<{ size?: number; className?: string }>> = {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const iconMap: Record<TaskStatus, React.ComponentType<any>> = {
   queued: Clock,
   loading: Loader2,
   success: CheckCircle2,

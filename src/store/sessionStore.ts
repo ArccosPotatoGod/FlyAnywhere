@@ -4,6 +4,7 @@ import type { Session, TaskGroup, AppConfig, SeedBehavior, QueueEntry } from '..
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
 import { registerStorageKey } from './storage';
+import { useFavoriteStore } from './favoriteStore';
 
 interface SessionState {
   sessions: Session[];
@@ -236,8 +237,9 @@ export const useTaskStore = create<TaskState>()(
         const migrated: Record<string, TaskGroup[]> = {};
         const globalQueue: QueueEntry[] = p.queue ?? [];
         for (const [sid, taskList] of Object.entries(oldTasks)) {
-          migrated[sid] = taskList.map((t: Record<string, unknown>) => {
-            const old = t as {
+          migrated[sid] = taskList.map((t) => {
+            const old = t as unknown as {
+              id: string;
               images?: { id: string; localPath: string; filename: string; orderIndex: number }[];
               errorMessage?: string | null;
               comfyuiTaskId?: string | null;
@@ -269,8 +271,8 @@ export const useTaskStore = create<TaskState>()(
                 }
               }
             }
-            const { uncompletedComfyuiTaskIds, comfyuiTaskId, errorMessage, images, ...rest } = old as Record<string, unknown>;
-            return { ...rest, messages: msgs } as TaskGroup;
+            const { uncompletedComfyuiTaskIds, comfyuiTaskId, errorMessage, images, ...rest } = old;
+            return { ...rest, messages: msgs } as unknown as TaskGroup;
           }) as TaskGroup[];
         }
         return { ...current, tasks: migrated, queue: globalQueue };
