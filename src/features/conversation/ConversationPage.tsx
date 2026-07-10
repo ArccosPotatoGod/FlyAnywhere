@@ -17,7 +17,8 @@ import Overlay from '../../components/Overlay';
 import { useToast } from '../../hooks/useToast';
 import FloatingActionButton from '../../components/FloatingActionButton';
 import LatentPanel from '../../components/LatentPanel';
-import { Image, SlidersHorizontal } from 'lucide-react';
+import QueuePanel from '../../components/QueuePanel';
+import { Image, SlidersHorizontal, ListOrdered } from 'lucide-react';
 import './ConversationPage.css';
 
 export default function ConversationPage() {
@@ -40,6 +41,7 @@ export default function ConversationPage() {
   const { toast, showToast } = useToast();
   const [favPicker, setFavPicker] = useState<{ type: 'conversation'; targetId: string } | null>(null);
   const [latentPanelOpen, setLatentPanelOpen] = useState(false);
+  const [queuePanelOpen, setQueuePanelOpen] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isConvFavorited = useFavoriteStore((s) => s.isFavorited);
 
@@ -213,6 +215,7 @@ export default function ConversationPage() {
           <FloatingActionButton
             icon={<SlidersHorizontal size={20} />}
             items={[
+              { icon: <ListOrdered size={16} />, label: '任务队列', onClick: () => setQueuePanelOpen(true) },
               { icon: <Image size={16} />, label: 'Latent 参数', onClick: () => setLatentPanelOpen(true) },
             ]}
           />
@@ -301,6 +304,9 @@ export default function ConversationPage() {
           onClose={() => setWorkflowSheetOpen(false)}
         />
       )}
+
+      {/* Queue panel */}
+      {queuePanelOpen && <QueuePanel onClose={() => setQueuePanelOpen(false)} />}
 
       {/* Latent settings panel */}
       {latentPanelOpen && currentSession && (

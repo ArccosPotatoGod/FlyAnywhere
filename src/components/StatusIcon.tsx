@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Loader2, CheckCircle2, TimerOff, XCircle } from 'lucide-react';
+import { Clock, Loader2, CheckCircle2, TimerOff, XCircle, Ban } from 'lucide-react';
 import type { TaskStatus } from '../types';
 
 interface Props {
@@ -14,6 +14,7 @@ const iconMap: Record<TaskStatus, React.ComponentType<any>> = {
   success: CheckCircle2,
   timeout: TimerOff,
   failed: XCircle,
+  cancelled: Ban,
 };
 
 const colorMap: Record<TaskStatus, string> = {
@@ -22,6 +23,7 @@ const colorMap: Record<TaskStatus, string> = {
   success: 'var(--success)',
   timeout: 'var(--timeout)',
   failed: 'var(--failed)',
+  cancelled: 'var(--failed)',
 };
 
 export default function StatusIcon({ status, size = 22 }: Props) {

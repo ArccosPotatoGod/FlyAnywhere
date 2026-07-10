@@ -80,6 +80,21 @@ export function getImageUrl(filename: string, subfolder?: string, type?: string)
   return `${getBaseUrl()}/view?${params.toString()}`;
 }
 
+/// Cancel (delete) a single task from the ComfyUI server queue.
+export async function cancelTask(promptId: string): Promise<void> {
+  try {
+    await axios.post(`${getBaseUrl()}/queue`, { delete: [promptId] });
+  } catch { /* ignore network errors */ }
+}
+
+/// Interrupt the currently executing task on ComfyUI.
+/// Use when cancelling a task that is already in the 'loading' state.
+export async function interruptExecution(): Promise<void> {
+  try {
+    await axios.post(`${getBaseUrl()}/interrupt`);
+  } catch { /* ignore network errors */ }
+}
+
 /// Fetch current queue state from ComfyUI.
 /// /queue returns tuples: [[number, prompt_id, ...], ...] — prompt_id is at index 1.
 export async function fetchQueueState(): Promise<QueueState> {

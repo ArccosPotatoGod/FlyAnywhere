@@ -172,16 +172,24 @@ registerRehydrateCallback(() => { useSessionStore.persist.rehydrate(); });
 
 // ===== Task Store =====
 
+interface PendingCancel {
+  comfyuiTaskId: string;
+  groupId: string;
+}
+
 interface TaskState {
   tasks: Record<string, TaskGroup[]>;
   /// Global FIFO queue of ComfyUI tasks pending completion
   queue: QueueEntry[];
+  /// Tasks marked for cancellation — processed on next poll against server state
+  pendingCancel: PendingCancel[];
   addTask: (sessionId: string, task: TaskGroup) => void;
   updateTask: (taskId: string, updates: Partial<TaskGroup>) => void;
   deleteTasksBySession: (sessionId: string) => void;
   clearAll: () => void;
   enqueue: (entry: QueueEntry) => void;
   dequeue: () => QueueEntry | undefined;
+  markForCancel: (comfyuiTaskId: string, groupId: string) => void;
   getGroup: (groupId: string) => TaskGroup | undefined;
 }
 
@@ -192,6 +200,7 @@ export const useTaskStore = create<TaskState>()(
     (set, get) => ({
       tasks: {},
       queue: [],
+      pendingCancel: [],
 
       addTask: (sessionId, task) => {
         set((s) => {
@@ -228,7 +237,7 @@ export const useTaskStore = create<TaskState>()(
         });
       },
 
-      clearAll: () => set({ tasks: {}, queue: [] }),
+      clearAll: () => set({ tasks: {}, queue: [], pendingCancel: [] }),
 
       enqueue: (entry) => set((s) => ({ queue: [...s.queue, entry] })),
 
@@ -238,6 +247,13 @@ export const useTaskStore = create<TaskState>()(
         const [head, ...rest] = state.queue;
         set({ queue: rest });
         return head;
+      },
+
+      markForCancel: (comfyuiTaskId, groupId) => {
+        set((s) => ({
+          queue: s.queue.filter((e) => e.comfyuiTaskId !== comfyuiTaskId),
+          pendingCancel: [...s.pendingCancel, { comfyuiTaskId, groupId }],
+        }));
       },
 
       getGroup: (groupId) => {
@@ -296,7 +312,7 @@ export const useTaskStore = create<TaskState>()(
             return { ...rest, messages: msgs } as unknown as TaskGroup;
           }) as TaskGroup[];
         }
-        return { ...current, tasks: migrated, queue: globalQueue };
+        return { ...current, tasks: migrated, queue: globalQueue, pendingCancel: p.pendingCancel ?? [] };
       },
     }
   )

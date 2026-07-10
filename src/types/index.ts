@@ -1,5 +1,5 @@
 // ===== Task Status =====
-export type TaskStatus = 'queued' | 'loading' | 'success' | 'timeout' | 'failed';
+export type TaskStatus = 'queued' | 'loading' | 'success' | 'timeout' | 'failed' | 'cancelled';
 
 // ===== Data Models =====
 export type SeedBehavior = 'fixed' | 'random' | 'increment' | 'decrement';
