@@ -2,14 +2,16 @@ import { v4 as uuid } from 'uuid';
 import { useSessionStore } from '../store/sessionStore';
 import { useTaskStore } from '../store/sessionStore';
 import { buildPrompt, postPrompt } from './comfyui';
+import type { LatentSettings } from '../types';
 
 /// Submit a prompt to ComfyUI and return the prompt_id.
-/// Handles workflow building, seed control, and error reporting.
+/// Handles workflow building, seed control, latent injection, and error reporting.
 /// Returns null on failure (task store already updated with error message).
 export async function submitPromptToComfyUI(
   sessionId: string,
   promptText: string,
   groupId: string,
+  latent?: LatentSettings,
 ): Promise<string | null> {
   const session = useSessionStore.getState().sessions.find((s) => s.id === sessionId);
   if (!session) return null;
@@ -30,6 +32,7 @@ export async function submitPromptToComfyUI(
       rawWorkflow, compId, promptText,
       session.seedBehavior ?? 'random', session.lastSeed ?? 0,
       config.seedBlacklist ?? [],
+      latent,
     );
     useSessionStore.getState().updateLastSeed(session.id, newSeed);
     const promptId = await postPrompt(workflow);

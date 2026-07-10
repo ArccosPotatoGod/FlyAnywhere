@@ -11,6 +11,7 @@ export interface Session {
   displayName: string;
   seedBehavior: SeedBehavior;
   lastSeed: number;
+  latentSettings: LatentSettings;
   createdAt: number;
   updatedAt: number;
 }
@@ -76,6 +77,19 @@ export interface ComponentInfo {
   type: string;
   widgetValues: unknown[];
 }
+
+// ===== Latent Settings =====
+export interface LatentSettings {
+  width: number;
+  height: number;
+  batch_size: number;
+}
+
+export const defaultLatentSettings: LatentSettings = {
+  width: 1080,
+  height: 1920,
+  batch_size: 3,
+};
 
 // ===== Config =====
 export interface AppConfig {

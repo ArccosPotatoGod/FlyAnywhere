@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { WorkflowInfo, ComponentInfo } from '../types';
+import type { WorkflowInfo, ComponentInfo, LatentSettings } from '../types';
 import { useSessionStore } from '../store/sessionStore';
 
 // ===== Queue state types =====
@@ -164,6 +164,7 @@ export function buildPrompt(
   seedBehavior?: 'fixed' | 'random' | 'increment' | 'decrement',
   lastSeed?: number,
   seedBlacklist?: string[],
+  latent?: LatentSettings,
 ): { workflow: Record<string, unknown>; newSeed: number } {
   const raw = (workflow.workflow ?? workflow) as Record<string, unknown>;
   const wf = JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
@@ -206,6 +207,21 @@ export function buildPrompt(
         break;
     }
     inputs.seed = newSeed;
+  }
+
+  // 3. Inject latent settings (width / height / batch_size) into EmptyLatentImage nodes
+  if (latent) {
+    for (const [, nodeData] of Object.entries(wf)) {
+      const n = nodeData as Record<string, unknown>;
+      const inputs = n.inputs as Record<string, unknown> | undefined;
+      if (!inputs) continue;
+      // Only modify nodes that already have all three latent keys
+      if (inputs.width !== undefined && inputs.height !== undefined && inputs.batch_size !== undefined) {
+        inputs.width = latent.width;
+        inputs.height = latent.height;
+        inputs.batch_size = latent.batch_size;
+      }
+    }
   }
 
   return { workflow: wf, newSeed };

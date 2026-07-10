@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { Session, TaskGroup, AppConfig, SeedBehavior, QueueEntry } from '../types';
-import { defaultConfig } from '../types';
+import type { Session, TaskGroup, AppConfig, SeedBehavior, QueueEntry, LatentSettings } from '../types';
+import { defaultConfig, defaultLatentSettings } from '../types';
 import { v4 as uuid } from 'uuid';
 import { useFavoriteStore } from './favoriteStore';
 import { dualStorage, registerRehydrateCallback } from '../services/externalStorage';
@@ -21,6 +21,7 @@ interface SessionState {
   getWorkflow: (sessionId: string) => Record<string, unknown> | null;
   setSeedBehavior: (sessionId: string, behavior: SeedBehavior) => void;
   updateLastSeed: (sessionId: string, seed: number) => void;
+  updateLatentSettings: (sessionId: string, latent: LatentSettings) => void;
   setSelectedComponent: (sessionId: string, comp: { id: string; title: string; type: string; widgetValues: unknown[] } | null) => void;
   getSelectedComponentId: (sessionId: string) => string | null;
   updateConfig: (partial: Partial<AppConfig>) => void;
@@ -47,6 +48,7 @@ export const useSessionStore = create<SessionState>()(
           displayName: '新会话',
           seedBehavior: 'random',
           lastSeed: 0,
+          latentSettings: { ...defaultLatentSettings },
           createdAt: now, updatedAt: now,
         };
         set((s) => ({
@@ -114,6 +116,14 @@ export const useSessionStore = create<SessionState>()(
         }));
       },
 
+      updateLatentSettings: (sessionId, latent) => {
+        set((s) => ({
+          sessions: s.sessions.map((ses) =>
+            ses.id === sessionId ? { ...ses, latentSettings: latent, updatedAt: Date.now() } : ses
+          ),
+        }));
+      },
+
       updateConfig: (partial) => {
         set((s) => ({ config: { ...s.config, ...partial } }));
       },
@@ -138,11 +148,12 @@ export const useSessionStore = create<SessionState>()(
         return {
           ...current,
           ...p,
-          // Migrate old sessions that don't have seedBehavior
+          // Migrate old sessions that don't have seedBehavior / latentSettings
           sessions: (p.sessions ?? current.sessions).map((s) => ({
             ...s,
             seedBehavior: s.seedBehavior ?? 'random' as SeedBehavior,
             lastSeed: s.lastSeed ?? 0,
+            latentSettings: s.latentSettings ?? { ...defaultLatentSettings },
           })),
           config: {
             ...defaultConfig,

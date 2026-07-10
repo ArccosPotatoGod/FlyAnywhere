@@ -15,6 +15,9 @@ import { useFavoriteStore } from '../../store/favoriteStore';
 import { pollHeadTask } from '../../services/pollQueue';
 import Overlay from '../../components/Overlay';
 import { useToast } from '../../hooks/useToast';
+import FloatingActionButton from '../../components/FloatingActionButton';
+import LatentPanel from '../../components/LatentPanel';
+import { Image, SlidersHorizontal } from 'lucide-react';
 import './ConversationPage.css';
 
 export default function ConversationPage() {
@@ -36,6 +39,7 @@ export default function ConversationPage() {
   const [componentPickerOpen, setComponentPickerOpen] = useState(false);
   const { toast, showToast } = useToast();
   const [favPicker, setFavPicker] = useState<{ type: 'conversation'; targetId: string } | null>(null);
+  const [latentPanelOpen, setLatentPanelOpen] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isConvFavorited = useFavoriteStore((s) => s.isFavorited);
 
@@ -133,7 +137,7 @@ export default function ConversationPage() {
     setPromptText('');
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
 
-    const promptId = await submitPromptToComfyUI(currentSession.id, promptText.trim(), groupId);
+    const promptId = await submitPromptToComfyUI(currentSession.id, promptText.trim(), groupId, currentSession.latentSettings);
     if (promptId) {
       useTaskStore.getState().enqueue({ comfyuiTaskId: promptId, groupId, enqueuedAt: Date.now() });
     }
@@ -204,7 +208,15 @@ export default function ConversationPage() {
 
       {/* Input Area */}
       {currentSession && (
-        <footer className="input-area">
+        <footer className="input-area" style={{ position: 'relative' }}>
+          {/* Floating latent settings button */}
+          <FloatingActionButton
+            icon={<SlidersHorizontal size={20} />}
+            items={[
+              { icon: <Image size={16} />, label: 'Latent 参数', onClick: () => setLatentPanelOpen(true) },
+            ]}
+          />
+
           <div className="input-card">
             <textarea
               ref={textareaRef}
@@ -287,6 +299,17 @@ export default function ConversationPage() {
         <WorkflowSelector
           onSelect={handleSelectWorkflow}
           onClose={() => setWorkflowSheetOpen(false)}
+        />
+      )}
+
+      {/* Latent settings panel */}
+      {latentPanelOpen && currentSession && (
+        <LatentPanel
+          initial={currentSession.latentSettings}
+          onApply={(s) => {
+            useSessionStore.getState().updateLatentSettings(currentSession.id, s);
+          }}
+          onClose={() => setLatentPanelOpen(false)}
         />
       )}
 
