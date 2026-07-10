@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUp, ChevronUp, Sparkles, Shuffle, Star } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
@@ -13,6 +13,8 @@ import PullToRefresh from '../../components/PullToRefresh';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
 import { pollHeadTask } from '../../services/pollQueue';
+import Overlay from '../../components/Overlay';
+import { useToast } from '../../hooks/useToast';
 import './ConversationPage.css';
 
 export default function ConversationPage() {
@@ -32,7 +34,7 @@ export default function ConversationPage() {
   const [selectedComponent, setSelectedComponent] = useState<ComponentInfo | null>(null);
   const [components, setComponents] = useState<ComponentInfo[]>([]);
   const [componentPickerOpen, setComponentPickerOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, showToast } = useToast();
   const [favPicker, setFavPicker] = useState<{ type: 'conversation'; targetId: string } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isConvFavorited = useFavoriteStore((s) => s.isFavorited);
@@ -48,12 +50,6 @@ export default function ConversationPage() {
   const currentSession = sessions.find((s) => s.id === currentSessionId) ?? null;
   const setSeedBehavior = useSessionStore((s) => s.setSeedBehavior);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Show toast
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  }, []);
 
   // Listen for global toast events (e.g. from back-button handler)
   useEffect(() => {
@@ -260,7 +256,7 @@ export default function ConversationPage() {
       {/* Component picker */}
       {componentPickerOpen && (
         <>
-          <div className="overlay" onClick={() => setComponentPickerOpen(false)} />
+          <Overlay onClick={() => setComponentPickerOpen(false)} />
           <div className="component-picker-floating">
             {components.length === 0 ? (
               <div className="component-option" style={{ color: 'var(--text-secondary)', padding: '12px 16px' }}>

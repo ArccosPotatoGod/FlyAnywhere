@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { AppConfig, WorkflowInfo, ComponentInfo } from '../types';
+import type { WorkflowInfo, ComponentInfo } from '../types';
 import { useSessionStore } from '../store/sessionStore';
 
 // ===== Queue state types =====
@@ -180,7 +180,7 @@ export function buildPrompt(
   // 2. Replace seed on ALL nodes that have a seed input (unless blacklisted)
   let newSeed = lastSeed ?? 0;
   const blacklist = new Set(seedBlacklist ?? []);
-  for (const [nodeId, nodeData] of Object.entries(wf)) {
+  for (const [, nodeData] of Object.entries(wf)) {
     const n = nodeData as Record<string, unknown>;
     if (blacklist.has(n.class_type as string)) continue;
     const inputs = n.inputs as Record<string, unknown>;
@@ -217,7 +217,7 @@ export function buildPrompt(
 /// API format:   { "nodeId": { class_type, inputs: { name: value_or_link } } }
 ///
 /// Key difference: API format puts BOTH link references and widget values into `inputs`, no separate `widgets_values`.
-async function convertToApiFormat(wf: Record<string, unknown>, targetNodeId?: string, promptText?: string): Promise<Record<string, unknown>> {
+async function convertToApiFormat(wf: Record<string, unknown>): Promise<Record<string, unknown>> {
   const nodes = (wf.nodes ?? []) as Record<string, unknown>[];
   const links = (wf.links ?? []) as unknown[][];
   const apiFormat: Record<string, unknown> = {};
@@ -268,8 +268,6 @@ async function convertToApiFormat(wf: Record<string, unknown>, targetNodeId?: st
           val = wv[wi];
         }
         wi++;
-        // Replace text prompt if this is the target node
-        if (id === targetNodeId && typeof val === 'string') val = promptText;
         inputs[name] = val;
       }
     }

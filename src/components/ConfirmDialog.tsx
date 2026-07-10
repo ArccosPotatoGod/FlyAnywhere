@@ -1,4 +1,6 @@
 
+import Overlay from './Overlay';
+
 interface Props {
   message: string;
   onConfirm: () => void;
@@ -8,7 +10,7 @@ interface Props {
 export default function ConfirmDialog({ message, onConfirm, onCancel }: Props) {
   return (
     <>
-      <div className="overlay" onClick={onCancel} style={{ zIndex: 300 }} />
+      <Overlay onClick={onCancel} zIndex={300} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
         background: 'var(--bg)', padding: 'var(--spacing-lg)', borderRadius: 'var(--radius-lg)',

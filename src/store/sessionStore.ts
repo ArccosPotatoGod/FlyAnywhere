@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Session, TaskGroup, AppConfig, SeedBehavior, QueueEntry } from '../types';
 import { defaultConfig } from '../types';
 import { v4 as uuid } from 'uuid';
-import { registerStorageKey } from './storage';
 import { useFavoriteStore } from './favoriteStore';
+import { dualStorage, registerRehydrateCallback } from '../services/externalStorage';
 
 interface SessionState {
   sessions: Session[];
@@ -29,7 +29,6 @@ interface SessionState {
 }
 
 const SESSIONS_KEY = 'fly-anytime-sessions';
-registerStorageKey(SESSIONS_KEY);
 
 export const useSessionStore = create<SessionState>()(
   persist(
@@ -129,6 +128,7 @@ export const useSessionStore = create<SessionState>()(
     }),
     {
       name: SESSIONS_KEY,
+      storage: createJSONStorage(() => dualStorage),
       partialize: (state) => {
         const { sidebarOpen, ...rest } = state;
         return rest;
@@ -157,6 +157,7 @@ export const useSessionStore = create<SessionState>()(
     }
   )
 );
+registerRehydrateCallback(() => { useSessionStore.persist.rehydrate(); });
 
 // ===== Task Store =====
 
@@ -170,10 +171,10 @@ interface TaskState {
   clearAll: () => void;
   enqueue: (entry: QueueEntry) => void;
   dequeue: () => QueueEntry | undefined;
+  getGroup: (groupId: string) => TaskGroup | undefined;
 }
 
 const TASKS_KEY = 'fly-anytime-tasks';
-registerStorageKey(TASKS_KEY);
 
 export const useTaskStore = create<TaskState>()(
   persist(
@@ -227,9 +228,18 @@ export const useTaskStore = create<TaskState>()(
         set({ queue: rest });
         return head;
       },
+
+      getGroup: (groupId) => {
+        for (const sessionTasks of Object.values(get().tasks)) {
+          const found = sessionTasks.find((t) => t.id === groupId);
+          if (found) return found;
+        }
+        return undefined;
+      },
     }),
     {
       name: TASKS_KEY,
+      storage: createJSONStorage(() => dualStorage),
       merge: (persisted, current) => {
         const p = persisted as Partial<TaskState & { queue?: QueueEntry[] }>;
         // Migrate old per-conversation uncompletedComfyuiTaskIds → global queue
@@ -280,3 +290,4 @@ export const useTaskStore = create<TaskState>()(
     }
   )
 );
+registerRehydrateCallback(() => { useTaskStore.persist.rehydrate(); });

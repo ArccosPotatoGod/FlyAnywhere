@@ -1,6 +1,5 @@
 import { useTaskStore } from '../store/sessionStore';
 import { fetchHistoryImages, fetchQueueState, getImageUrl } from './comfyui';
-import { findGroup } from '../store/helpers';
 import { downloadToLocal } from './imageStorage';
 import { v4 as uuid } from 'uuid';
 
@@ -20,7 +19,7 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
     if (images.length > 0) {
       store.dequeue();
       const groupId = head.groupId;
-      const group = findGroup(store.tasks, groupId);
+      const group = store.getGroup(groupId);
       // Download to local cache, store local path
       const msgEntries = await Promise.all(images.map(async (img) => {
         const remote = getImageUrl(img.filename, img.subfolder, img.type);
@@ -51,7 +50,7 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
     }
 
     if (inComfyQueue) {
-      const group = findGroup(useTaskStore.getState().tasks, head.groupId);
+      const group = useTaskStore.getState().getGroup(head.groupId);
       if (group && group.status !== 'loading') {
         useTaskStore.getState().updateTask(head.groupId, { status: 'loading' });
       }
@@ -60,7 +59,7 @@ export async function pollHeadTask(timeoutMinutes: number, cycle: number): Promi
 
     // 3. Timeout
     if (cycle <= 1) return 'idle';
-    const group = findGroup(useTaskStore.getState().tasks, head.groupId);
+    const group = useTaskStore.getState().getGroup(head.groupId);
     if (group && timeoutMs > 0 && (now - head.enqueuedAt) > timeoutMs) {
       store.dequeue();
       const newMsgs = [...group.messages, { id: uuid(), kind: 'text' as const, text: '生成超时', timestamp: now }];

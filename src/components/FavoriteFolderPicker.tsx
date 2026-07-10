@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useFavoriteStore } from '../store/favoriteStore';
+import Overlay from './Overlay';
 
 interface Props {
   type: 'conversation' | 'image';
@@ -15,7 +16,7 @@ export default function FavoriteFolderPicker({ type, targetId, onClose }: Props)
 
   return (
     <>
-      <div className="overlay" onClick={onClose} />
+      <Overlay onClick={onClose} />
       <div className="folder-picker">
         <div className="folder-picker-header">
           <span>选择收藏夹</span>

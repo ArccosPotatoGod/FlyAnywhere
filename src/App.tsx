@@ -8,6 +8,7 @@ import FavoritePage from './features/favorites/FavoritePage';
 import Sidebar from './features/sidebar/Sidebar';
 import TopTabs from './components/TopTabs';
 import TaskPoller from './services/TaskPoller';
+import Overlay from './components/Overlay';
 import { useSessionStore } from './store/sessionStore';
 import { useThemeStore, applyThemeToDOM } from './store/themeStore';
 import { Menu } from 'lucide-react';
@@ -79,7 +80,7 @@ function MainLayout() {
       </div>
       {sidebarOpen && (
         <>
-          <div className="overlay" onClick={() => setSidebarOpen(false)} />
+          <Overlay onClick={() => setSidebarOpen(false)} />
           <Sidebar onClose={() => setSidebarOpen(false)} />
         </>
       )}

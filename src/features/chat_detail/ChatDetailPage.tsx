@@ -1,33 +1,27 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useTaskStore, useSessionStore } from '../../store/sessionStore';
 import { submitPromptToComfyUI } from '../../services/promptSubmit';
 import { pollHeadTask } from '../../services/pollQueue';
-import { findGroup } from '../../store/helpers';
 import StatusIcon from '../../components/StatusIcon';
 import PullToRefresh from '../../components/PullToRefresh';
 import ImageThumbnail from '../../components/ImageThumbnail';
 import ImageViewer from '../../components/ImageViewer';
 import FavoriteFolderPicker from '../../components/FavoriteFolderPicker';
 import { useFavoriteStore } from '../../store/favoriteStore';
+import { useToast } from '../../hooks/useToast';
 import './ChatDetailPage.css';
 
 export default function ChatDetailPage() {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
-  const { tasks } = useTaskStore();
   const config = useSessionStore((s) => s.config);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, showToast } = useToast(2500);
   const [imgFavPicker, setImgFavPicker] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isImgFavorited = useFavoriteStore((s) => s.isFavorited);
-
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2500);
-  }, []);
 
   // Continue generate — same prompt, new ComfyUI task added to queue
   const handleContinueGenerate = async () => {
@@ -42,7 +36,7 @@ export default function ChatDetailPage() {
     }
   };
 
-  const task = findGroup(tasks, groupId ?? '');
+  const task = useTaskStore((s) => s.getGroup(groupId ?? ''));
 
   if (!task) {
     return (

@@ -1,16 +1,14 @@
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
-import { restoreFromPreferences, backupToPreferences } from './store/storage';
+import { ensureStoragePermission } from './services/externalStorage';
 
 async function bootstrap() {
-  // Restore from Preferences if localStorage was wiped (fresh install / update)
-  await restoreFromPreferences();
+  // Request storage permissions early so external backup writes won't silently fail.
+  // Don't block render if permission request fails (bridge may not be ready yet);
+  // writeExternalBackup will retry on first state write.
+  ensureStoragePermission().catch(() => {});
   ReactDOM.createRoot(document.getElementById('root')!).render(<App />);
-  // Back up to Preferences after React mounts (Capacitor plugins available)
-  backupToPreferences();
-  // Also back up periodically (every 30s)
-  setInterval(backupToPreferences, 30000);
 }
 
 bootstrap();

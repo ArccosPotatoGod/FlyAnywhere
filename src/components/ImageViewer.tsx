@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
 import { Download, Check } from 'lucide-react';
@@ -22,6 +22,9 @@ export default function ImageViewer({ images, initialIndex, onClose }: Props) {
   const [downloaded, setDownloaded] = useState(false);
 
   const vw = window.innerWidth;
+  // Reset downloaded indicator when switching images
+  useEffect(() => { setDownloaded(false); }, [index]);
+
   const current = images[index];
   if (!current) return null;
 

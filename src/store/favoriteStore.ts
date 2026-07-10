@@ -1,8 +1,8 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { FavoriteFolder, FavoriteEntry, FavoriteCounter } from '../types';
 import { v4 as uuid } from 'uuid';
-import { registerStorageKey } from './storage';
+import { dualStorage, registerRehydrateCallback } from '../services/externalStorage';
 
 interface FavoriteState {
   folders: FavoriteFolder[];
@@ -22,7 +22,6 @@ interface FavoriteState {
 }
 
 const FAVORITES_KEY = 'fly-anytime-favorites';
-registerStorageKey(FAVORITES_KEY);
 
 function ensureDefaults(folders: FavoriteFolder[], counter: FavoriteCounter) {
   const result = [...folders];
@@ -130,6 +129,7 @@ export const useFavoriteStore = create<FavoriteState>()(
     }),
     {
       name: FAVORITES_KEY,
+      storage: createJSONStorage(() => dualStorage),
       merge: (persisted, current) => {
         const p = persisted as Partial<FavoriteState>;
         const { folders, counter } = ensureDefaults(p.folders ?? [], p.counter ?? { conversation: 1, image: 1 });
@@ -138,3 +138,4 @@ export const useFavoriteStore = create<FavoriteState>()(
     }
   )
 );
+registerRehydrateCallback(() => { useFavoriteStore.persist.rehydrate(); });

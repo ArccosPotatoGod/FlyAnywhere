@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ThemeConfig } from '../types';
-import { registerStorageKey } from './storage';
+import { dualStorage, registerRehydrateCallback } from '../services/externalStorage';
 
 const defaultLight: ThemeConfig = {
   name: 'Default Light',
@@ -38,7 +38,6 @@ interface ThemeState {
 }
 
 const THEME_KEY = 'fly-anytime-theme';
-registerStorageKey(THEME_KEY);
 
 export const useThemeStore = create<ThemeState>()(
   persist(
@@ -68,9 +67,10 @@ export const useThemeStore = create<ThemeState>()(
         } catch { /* invalid JSON, ignore */ }
       },
     }),
-    { name: THEME_KEY }
+    { name: THEME_KEY, storage: createJSONStorage(() => dualStorage) }
   )
 );
+registerRehydrateCallback(() => { useThemeStore.persist.rehydrate(); });
 
 export function applyThemeToDOM(config: ThemeConfig) {
   const root = document.documentElement;
